@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Dsp2.Cli/Dsp2.Cli.csproj" />
+    <Project Path="src/Dsp2.Core/Dsp2.Core.csproj" />
+    <Project Path="src/Dsp2.Studio/Dsp2.Studio.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Dsp2.Tests/Dsp2.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,1422 @@
+{
+  "ready_for_hardware": false,
+  "loader_crc": "8389",
+  "blockers": [
+    "MCU mask/register assumptions need bench confirmation",
+    "Flash timing/reset/interrupt behavior not hardware validated",
+    "Gateway and host write state machine not validated"
+  ],
+  "source": "kline_ram_kernels_fprot.asm",
+  "source_sha256": "70556a0f0d2d18561c16c6a946ce5dd8c1cd80e6aaa7bbb87b026df8b0408268",
+  "files": {
+    "erase_EXPERIMENTAL.bin": {
+      "size": 310,
+      "sha256": "312770dcb56816c8f23624e3838a208b16ffe7efd223b44edecb03994fd9292a"
+    },
+    "program_EXPERIMENTAL.bin": {
+      "size": 212,
+      "sha256": "47b4966f0abb56e8699b15b40d7d488d650dd07b8c060c7d4e3fc29305c77de5"
+    }
+  },
+  "symbols": {
+    "cmd": 6454,
+    "page": 6455,
+    "count": 6456,
+    "fault": 6457,
+    "limit": 6458,
+    "data": 6460,
+    "erase_entry": 6144,
+    "erase_page": 6192,
+    "full_page": 6210,
+    "set_limit": 6213,
+    "erase_next": 6219,
+    "erase_fail": 6246,
+    "erase_sector": 6250,
+    "blank_loop": 6263,
+    "sector_return": 6276,
+    "preflight": 6277,
+    "fprot_ok": 6330,
+    "bad": 6341,
+    "select_bank": 6344,
+    "command": 6360,
+    "busy": 6411,
+    "fatal": 6421,
+    "halt": 6429,
+    "completed": 6431,
+    "restore": 6437,
+    "erase_code_end": 6449,
+    "program_entry": 6656,
+    "fixed_ok": 6721,
+    "banked": 6738,
+    "bank_full": 6761,
+    "program_limit": 6764,
+    "program_word": 6809,
+    "word_done": 6839,
+    "program_fail": 6852,
+    "program_code_end": 6857
+  },
+  "instructions": [
+    {
+      "address": 6144,
+      "hex": "39",
+      "source": "pshc",
+      "line": 18
+    },
+    {
+      "address": 6145,
+      "hex": "1410",
+      "source": "sei",
+      "line": 19
+    },
+    {
+      "address": 6147,
+      "hex": "34",
+      "source": "pshx",
+      "line": 20
+    },
+    {
+      "address": 6148,
+      "hex": "35",
+      "source": "pshy",
+      "line": 21
+    },
+    {
+      "address": 6149,
+      "hex": "b62030",
+      "source": "ldaa $2030",
+      "line": 22
+    },
+    {
+      "address": 6152,
+      "hex": "36",
+      "source": "psha",
+      "line": 23
+    },
+    {
+      "address": 6153,
+      "hex": "b62103",
+      "source": "ldaa $2103",
+      "line": 24
+    },
+    {
+      "address": 6156,
+      "hex": "36",
+      "source": "psha",
+      "line": 25
+    },
+    {
+      "address": 6157,
+      "hex": "161885",
+      "source": "jsr preflight",
+      "line": 26
+    },
+    {
+      "address": 6160,
+      "hex": "c100",
+      "source": "cmpb #0",
+      "line": 27
+    },
+    {
+      "address": 6162,
+      "hex": "2652",
+      "source": "bne erase_fail",
+      "line": 28
+    },
+    {
+      "address": 6164,
+      "hex": "8640",
+      "source": "ldaa #$40",
+      "line": 29
+    },
+    {
+      "address": 6166,
+      "hex": "7a1936",
+      "source": "staa cmd",
+      "line": 30
+    },
+    {
+      "address": 6169,
+      "hex": "863f",
+      "source": "ldaa #$3f",
+      "line": 32
+    },
+    {
+      "address": 6171,
+      "hex": "7a1937",
+      "source": "staa page",
+      "line": 33
+    },
+    {
+      "address": 6174,
+      "hex": "ce9e00",
+      "source": "ldx #$9e00",
+      "line": 34
+    },
+    {
+      "address": 6177,
+      "hex": "1618c8",
+      "source": "jsr select_bank",
+      "line": 35
+    },
+    {
+      "address": 6180,
+      "hex": "16186a",
+      "source": "jsr erase_sector",
+      "line": 36
+    },
+    {
+      "address": 6183,
+      "hex": "c100",
+      "source": "cmpb #0",
+      "line": 37
+    },
+    {
+      "address": 6185,
+      "hex": "263b",
+      "source": "bne erase_fail",
+      "line": 38
+    },
+    {
+      "address": 6187,
+      "hex": "8638",
+      "source": "ldaa #$38",
+      "line": 39
+    },
+    {
+      "address": 6189,
+      "hex": "7a1937",
+      "source": "staa page",
+      "line": 40
+    },
+    {
+      "address": 6192,
+      "hex": "ce8000",
+      "source": "ldx #$8000",
+      "line": 42
+    },
+    {
+      "address": 6195,
+      "hex": "ccc000",
+      "source": "ldd #$c000",
+      "line": 43
+    },
+    {
+      "address": 6198,
+      "hex": "b61937",
+      "source": "ldaa page",
+      "line": 44
+    },
+    {
+      "address": 6201,
+      "hex": "813f",
+      "source": "cmpa #$3f",
+      "line": 45
+    },
+    {
+      "address": 6203,
+      "hex": "2605",
+      "source": "bne full_page",
+      "line": 46
+    },
+    {
+      "address": 6205,
+      "hex": "cc9e00",
+      "source": "ldd #$9e00",
+      "line": 47
+    },
+    {
+      "address": 6208,
+      "hex": "2003",
+      "source": "bra set_limit",
+      "line": 48
+    },
+    {
+      "address": 6210,
+      "hex": "ccc000",
+      "source": "ldd #$c000",
+      "line": 50
+    },
+    {
+      "address": 6213,
+      "hex": "7c193a",
+      "source": "std limit",
+      "line": 52
+    },
+    {
+      "address": 6216,
+      "hex": "1618c8",
+      "source": "jsr select_bank",
+      "line": 53
+    },
+    {
+      "address": 6219,
+      "hex": "16186a",
+      "source": "jsr erase_sector",
+      "line": 55
+    },
+    {
+      "address": 6222,
+      "hex": "c100",
+      "source": "cmpb #0",
+      "line": 56
+    },
+    {
+      "address": 6224,
+      "hex": "2614",
+      "source": "bne erase_fail",
+      "line": 57
+    },
+    {
+      "address": 6226,
+      "hex": "be193a",
+      "source": "cpx limit",
+      "line": 58
+    },
+    {
+      "address": 6229,
+      "hex": "25f4",
+      "source": "bcs erase_next",
+      "line": 59
+    },
+    {
+      "address": 6231,
+      "hex": "721937",
+      "source": "inc page",
+      "line": 60
+    },
+    {
+      "address": 6234,
+      "hex": "b61937",
+      "source": "ldaa page",
+      "line": 61
+    },
+    {
+      "address": 6237,
+      "hex": "8140",
+      "source": "cmpa #$40",
+      "line": 62
+    },
+    {
+      "address": 6239,
+      "hex": "26cf",
+      "source": "bne erase_page",
+      "line": 63
+    },
+    {
+      "address": 6241,
+      "hex": "c601",
+      "source": "ldab #1",
+      "line": 64
+    },
+    {
+      "address": 6243,
+      "hex": "061925",
+      "source": "jmp restore",
+      "line": 65
+    },
+    {
+      "address": 6246,
+      "hex": "c7",
+      "source": "clrb",
+      "line": 67
+    },
+    {
+      "address": 6247,
+      "hex": "061925",
+      "source": "jmp restore",
+      "line": 68
+    },
+    {
+      "address": 6250,
+      "hex": "ccffff",
+      "source": "ldd #$ffff",
+      "line": 71
+    },
+    {
+      "address": 6253,
+      "hex": "1618d8",
+      "source": "jsr command",
+      "line": 72
+    },
+    {
+      "address": 6256,
+      "hex": "c100",
+      "source": "cmpb #0",
+      "line": 73
+    },
+    {
+      "address": 6258,
+      "hex": "2610",
+      "source": "bne sector_return",
+      "line": 74
+    },
+    {
+      "address": 6260,
+      "hex": "cd0100",
+      "source": "ldy #$100",
+      "line": 75
+    },
+    {
+      "address": 6263,
+      "hex": "ec00",
+      "source": "ldd 0,x",
+      "line": 77
+    },
+    {
+      "address": 6265,
+      "hex": "8cffff",
+      "source": "cpd #$ffff",
+      "line": 78
+    },
+    {
+      "address": 6268,
+      "hex": "2647",
+      "source": "bne bad",
+      "line": 79
+    },
+    {
+      "address": 6270,
+      "hex": "1a02",
+      "source": "leax 2,x",
+      "line": 80
+    },
+    {
+      "address": 6272,
+      "hex": "03",
+      "source": "dey",
+      "line": 81
+    },
+    {
+      "address": 6273,
+      "hex": "26f4",
+      "source": "bne blank_loop",
+      "line": 82
+    },
+    {
+      "address": 6275,
+      "hex": "c7",
+      "source": "clrb",
+      "line": 83
+    },
+    {
+      "address": 6276,
+      "hex": "3d",
+      "source": "rts",
+      "line": 85
+    },
+    {
+      "address": 6277,
+      "hex": "791939",
+      "source": "clr fault",
+      "line": 88
+    },
+    {
+      "address": 6280,
+      "hex": "b62100",
+      "source": "ldaa $2100",
+      "line": 95
+    },
+    {
+      "address": 6283,
+      "hex": "8194",
+      "source": "cmpa #$94",
+      "line": 96
+    },
+    {
+      "address": 6285,
+      "hex": "2636",
+      "source": "bne bad",
+      "line": 97
+    },
+    {
+      "address": 6287,
+      "hex": "b6203c",
+      "source": "ldaa $203c",
+      "line": 98
+    },
+    {
+      "address": 6290,
+      "hex": "8145",
+      "source": "cmpa #$45",
+      "line": 99
+    },
+    {
+      "address": 6292,
+      "hex": "262f",
+      "source": "bne bad",
+      "line": 100
+    },
+    {
+      "address": 6294,
+      "hex": "8601",
+      "source": "ldaa #1",
+      "line": 102
+    },
+    {
+      "address": 6296,
+      "hex": "7a2103",
+      "source": "staa $2103",
+      "line": 103
+    },
+    {
+      "address": 6299,
+      "hex": "b62104",
+      "source": "ldaa $2104",
+      "line": 104
+    },
+    {
+      "address": 6302,
+      "hex": "81ff",
+      "source": "cmpa #$ff",
+      "line": 105
+    },
+    {
+      "address": 6304,
+      "hex": "2623",
+      "source": "bne bad",
+      "line": 106
+    },
+    {
+      "address": 6306,
+      "hex": "b62105",
+      "source": "ldaa $2105",
+      "line": 107
+    },
+    {
+      "address": 6309,
+      "hex": "84c0",
+      "source": "anda #$c0",
+      "line": 108
+    },
+    {
+      "address": 6311,
+      "hex": "81c0",
+      "source": "cmpa #$c0",
+      "line": 109
+    },
+    {
+      "address": 6313,
+      "hex": "261a",
+      "source": "bne bad",
+      "line": 110
+    },
+    {
+      "address": 6315,
+      "hex": "87",
+      "source": "clra",
+      "line": 111
+    },
+    {
+      "address": 6316,
+      "hex": "7a2103",
+      "source": "staa $2103",
+      "line": 112
+    },
+    {
+      "address": 6319,
+      "hex": "b62104",
+      "source": "ldaa $2104",
+      "line": 113
+    },
+    {
+      "address": 6322,
+      "hex": "81d7",
+      "source": "cmpa #$d7",
+      "line": 117
+    },
+    {
+      "address": 6324,
+      "hex": "2704",
+      "source": "beq fprot_ok",
+      "line": 118
+    },
+    {
+      "address": 6326,
+      "hex": "81c7",
+      "source": "cmpa #$c7",
+      "line": 119
+    },
+    {
+      "address": 6328,
+      "hex": "260b",
+      "source": "bne bad",
+      "line": 120
+    },
+    {
+      "address": 6330,
+      "hex": "b62105",
+      "source": "ldaa $2105",
+      "line": 122
+    },
+    {
+      "address": 6333,
+      "hex": "84c0",
+      "source": "anda #$c0",
+      "line": 123
+    },
+    {
+      "address": 6335,
+      "hex": "81c0",
+      "source": "cmpa #$c0",
+      "line": 124
+    },
+    {
+      "address": 6337,
+      "hex": "2602",
+      "source": "bne bad",
+      "line": 125
+    },
+    {
+      "address": 6339,
+      "hex": "c7",
+      "source": "clrb",
+      "line": 126
+    },
+    {
+      "address": 6340,
+      "hex": "3d",
+      "source": "rts",
+      "line": 127
+    },
+    {
+      "address": 6341,
+      "hex": "c601",
+      "source": "ldab #1",
+      "line": 129
+    },
+    {
+      "address": 6343,
+      "hex": "3d",
+      "source": "rts",
+      "line": 130
+    },
+    {
+      "address": 6344,
+      "hex": "b61937",
+      "source": "ldaa page",
+      "line": 133
+    },
+    {
+      "address": 6347,
+      "hex": "7a2030",
+      "source": "staa $2030",
+      "line": 134
+    },
+    {
+      "address": 6350,
+      "hex": "883f",
+      "source": "eora #$3f",
+      "line": 135
+    },
+    {
+      "address": 6352,
+      "hex": "44",
+      "source": "lsra",
+      "line": 136
+    },
+    {
+      "address": 6353,
+      "hex": "44",
+      "source": "lsra",
+      "line": 137
+    },
+    {
+      "address": 6354,
+      "hex": "8403",
+      "source": "anda #3",
+      "line": 138
+    },
+    {
+      "address": 6356,
+      "hex": "7a2103",
+      "source": "staa $2103",
+      "line": 139
+    },
+    {
+      "address": 6359,
+      "hex": "3d",
+      "source": "rts",
+      "line": 140
+    },
+    {
+      "address": 6360,
+      "hex": "7c193c",
+      "source": "std data",
+      "line": 144
+    },
+    {
+      "address": 6363,
+      "hex": "b62105",
+      "source": "ldaa $2105",
+      "line": 145
+    },
+    {
+      "address": 6366,
+      "hex": "84c0",
+      "source": "anda #$c0",
+      "line": 146
+    },
+    {
+      "address": 6368,
+      "hex": "81c0",
+      "source": "cmpa #$c0",
+      "line": 147
+    },
+    {
+      "address": 6370,
+      "hex": "2631",
+      "source": "bne fatal",
+      "line": 148
+    },
+    {
+      "address": 6372,
+      "hex": "8655",
+      "source": "ldaa #$55",
+      "line": 149
+    },
+    {
+      "address": 6374,
+      "hex": "7a203f",
+      "source": "staa $203f",
+      "line": 150
+    },
+    {
+      "address": 6377,
+      "hex": "86aa",
+      "source": "ldaa #$aa",
+      "line": 151
+    },
+    {
+      "address": 6379,
+      "hex": "7a203f",
+      "source": "staa $203f",
+      "line": 152
+    },
+    {
+      "address": 6382,
+      "hex": "8630",
+      "source": "ldaa #$30",
+      "line": 153
+    },
+    {
+      "address": 6384,
+      "hex": "7a2105",
+      "source": "staa $2105",
+      "line": 154
+    },
+    {
+      "address": 6387,
+      "hex": "fc193c",
+      "source": "ldd data",
+      "line": 155
+    },
+    {
+      "address": 6390,
+      "hex": "6c00",
+      "source": "std 0,x",
+      "line": 156
+    },
+    {
+      "address": 6392,
+      "hex": "b61936",
+      "source": "ldaa cmd",
+      "line": 157
+    },
+    {
+      "address": 6395,
+      "hex": "7a2106",
+      "source": "staa $2106",
+      "line": 158
+    },
+    {
+      "address": 6398,
+      "hex": "8680",
+      "source": "ldaa #$80",
+      "line": 159
+    },
+    {
+      "address": 6400,
+      "hex": "7a2105",
+      "source": "staa $2105",
+      "line": 160
+    },
+    {
+      "address": 6403,
+      "hex": "a7",
+      "source": "nop",
+      "line": 161
+    },
+    {
+      "address": 6404,
+      "hex": "a7",
+      "source": "nop",
+      "line": 162
+    },
+    {
+      "address": 6405,
+      "hex": "a7",
+      "source": "nop",
+      "line": 163
+    },
+    {
+      "address": 6406,
+      "hex": "a7",
+      "source": "nop",
+      "line": 164
+    },
+    {
+      "address": 6407,
+      "hex": "a7",
+      "source": "nop",
+      "line": 165
+    },
+    {
+      "address": 6408,
+      "hex": "cdffff",
+      "source": "ldy #$ffff",
+      "line": 166
+    },
+    {
+      "address": 6411,
+      "hex": "b62105",
+      "source": "ldaa $2105",
+      "line": 168
+    },
+    {
+      "address": 6414,
+      "hex": "8540",
+      "source": "bita #$40",
+      "line": 169
+    },
+    {
+      "address": 6416,
+      "hex": "260d",
+      "source": "bne completed",
+      "line": 170
+    },
+    {
+      "address": 6418,
+      "hex": "03",
+      "source": "dey",
+      "line": 171
+    },
+    {
+      "address": 6419,
+      "hex": "26f6",
+      "source": "bne busy",
+      "line": 172
+    },
+    {
+      "address": 6421,
+      "hex": "86ee",
+      "source": "ldaa #$ee",
+      "line": 176
+    },
+    {
+      "address": 6423,
+      "hex": "7a1939",
+      "source": "staa fault",
+      "line": 177
+    },
+    {
+      "address": 6426,
+      "hex": "79203f",
+      "source": "clr $203f",
+      "line": 178
+    },
+    {
+      "address": 6429,
+      "hex": "20fe",
+      "source": "bra halt",
+      "line": 180
+    },
+    {
+      "address": 6431,
+      "hex": "8430",
+      "source": "anda #$30",
+      "line": 182
+    },
+    {
+      "address": 6433,
+      "hex": "26a2",
+      "source": "bne bad",
+      "line": 183
+    },
+    {
+      "address": 6435,
+      "hex": "c7",
+      "source": "clrb",
+      "line": 184
+    },
+    {
+      "address": 6436,
+      "hex": "3d",
+      "source": "rts",
+      "line": 185
+    },
+    {
+      "address": 6437,
+      "hex": "32",
+      "source": "pula",
+      "line": 188
+    },
+    {
+      "address": 6438,
+      "hex": "7a2103",
+      "source": "staa $2103",
+      "line": 189
+    },
+    {
+      "address": 6441,
+      "hex": "32",
+      "source": "pula",
+      "line": 190
+    },
+    {
+      "address": 6442,
+      "hex": "7a2030",
+      "source": "staa $2030",
+      "line": 191
+    },
+    {
+      "address": 6445,
+      "hex": "31",
+      "source": "puly",
+      "line": 192
+    },
+    {
+      "address": 6446,
+      "hex": "30",
+      "source": "pulx",
+      "line": 193
+    },
+    {
+      "address": 6447,
+      "hex": "38",
+      "source": "pulc",
+      "line": 194
+    },
+    {
+      "address": 6448,
+      "hex": "0a",
+      "source": "rtc",
+      "line": 195
+    },
+    {
+      "address": 6656,
+      "hex": "39",
+      "source": "pshc",
+      "line": 200
+    },
+    {
+      "address": 6657,
+      "hex": "1410",
+      "source": "sei",
+      "line": 201
+    },
+    {
+      "address": 6659,
+      "hex": "34",
+      "source": "pshx",
+      "line": 202
+    },
+    {
+      "address": 6660,
+      "hex": "35",
+      "source": "pshy",
+      "line": 203
+    },
+    {
+      "address": 6661,
+      "hex": "b62030",
+      "source": "ldaa $2030",
+      "line": 204
+    },
+    {
+      "address": 6664,
+      "hex": "36",
+      "source": "psha",
+      "line": 205
+    },
+    {
+      "address": 6665,
+      "hex": "b62103",
+      "source": "ldaa $2103",
+      "line": 206
+    },
+    {
+      "address": 6668,
+      "hex": "36",
+      "source": "psha",
+      "line": 207
+    },
+    {
+      "address": 6669,
+      "hex": "7b1937",
+      "source": "stab page",
+      "line": 208
+    },
+    {
+      "address": 6672,
+      "hex": "161885",
+      "source": "jsr preflight",
+      "line": 209
+    },
+    {
+      "address": 6675,
+      "hex": "c100",
+      "source": "cmpb #0",
+      "line": 210
+    },
+    {
+      "address": 6677,
+      "hex": "182600ab",
+      "source": "lbne program_fail",
+      "line": 211
+    },
+    {
+      "address": 6681,
+      "hex": "e68a",
+      "source": "ldab 10,sp",
+      "line": 212
+    },
+    {
+      "address": 6683,
+      "hex": "182700a5",
+      "source": "lbeq program_fail",
+      "line": 213
+    },
+    {
+      "address": 6687,
+      "hex": "c10d",
+      "source": "cmpb #13",
+      "line": 214
+    },
+    {
+      "address": 6689,
+      "hex": "1822009f",
+      "source": "lbhi program_fail",
+      "line": 215
+    },
+    {
+      "address": 6693,
+      "hex": "7b1938",
+      "source": "stab count",
+      "line": 216
+    },
+    {
+      "address": 6696,
+      "hex": "ee8b",
+      "source": "ldx 11,sp",
+      "line": 217
+    },
+    {
+      "address": 6698,
+      "hex": "b61937",
+      "source": "ldaa page",
+      "line": 218
+    },
+    {
+      "address": 6701,
+      "hex": "2623",
+      "source": "bne banked",
+      "line": 219
+    },
+    {
+      "address": 6703,
+      "hex": "c101",
+      "source": "cmpb #1",
+      "line": 221
+    },
+    {
+      "address": 6705,
+      "hex": "1826008f",
+      "source": "lbne program_fail",
+      "line": 222
+    },
+    {
+      "address": 6709,
+      "hex": "8edffc",
+      "source": "cpx #$dffc",
+      "line": 223
+    },
+    {
+      "address": 6712,
+      "hex": "2707",
+      "source": "beq fixed_ok",
+      "line": 224
+    },
+    {
+      "address": 6714,
+      "hex": "8edffe",
+      "source": "cpx #$dffe",
+      "line": 225
+    },
+    {
+      "address": 6717,
+      "hex": "18260083",
+      "source": "lbne program_fail",
+      "line": 226
+    },
+    {
+      "address": 6721,
+      "hex": "b754",
+      "source": "tfr x,d",
+      "line": 228
+    },
+    {
+      "address": 6723,
+      "hex": "834000",
+      "source": "subd #$4000",
+      "line": 229
+    },
+    {
+      "address": 6726,
+      "hex": "b745",
+      "source": "tfr d,x",
+      "line": 230
+    },
+    {
+      "address": 6728,
+      "hex": "863f",
+      "source": "ldaa #$3f",
+      "line": 231
+    },
+    {
+      "address": 6730,
+      "hex": "7a1937",
+      "source": "staa page",
+      "line": 232
+    },
+    {
+      "address": 6733,
+      "hex": "cca000",
+      "source": "ldd #$a000",
+      "line": 233
+    },
+    {
+      "address": 6736,
+      "hex": "201a",
+      "source": "bra program_limit",
+      "line": 234
+    },
+    {
+      "address": 6738,
+      "hex": "8138",
+      "source": "cmpa #$38",
+      "line": 236
+    },
+    {
+      "address": 6740,
+      "hex": "256e",
+      "source": "bcs program_fail",
+      "line": 237
+    },
+    {
+      "address": 6742,
+      "hex": "813f",
+      "source": "cmpa #$3f",
+      "line": 238
+    },
+    {
+      "address": 6744,
+      "hex": "226a",
+      "source": "bhi program_fail",
+      "line": 239
+    },
+    {
+      "address": 6746,
+      "hex": "ccc000",
+      "source": "ldd #$c000",
+      "line": 240
+    },
+    {
+      "address": 6749,
+      "hex": "b61937",
+      "source": "ldaa page",
+      "line": 241
+    },
+    {
+      "address": 6752,
+      "hex": "813f",
+      "source": "cmpa #$3f",
+      "line": 242
+    },
+    {
+      "address": 6754,
+      "hex": "2605",
+      "source": "bne bank_full",
+      "line": 243
+    },
+    {
+      "address": 6756,
+      "hex": "cc9ffc",
+      "source": "ldd #$9ffc",
+      "line": 244
+    },
+    {
+      "address": 6759,
+      "hex": "2003",
+      "source": "bra program_limit",
+      "line": 245
+    },
+    {
+      "address": 6761,
+      "hex": "ccc000",
+      "source": "ldd #$c000",
+      "line": 247
+    },
+    {
+      "address": 6764,
+      "hex": "7c193a",
+      "source": "std limit",
+      "line": 249
+    },
+    {
+      "address": 6767,
+      "hex": "8e8000",
+      "source": "cpx #$8000",
+      "line": 250
+    },
+    {
+      "address": 6770,
+      "hex": "2550",
+      "source": "bcs program_fail",
+      "line": 251
+    },
+    {
+      "address": 6772,
+      "hex": "b754",
+      "source": "tfr x,d",
+      "line": 252
+    },
+    {
+      "address": 6774,
+      "hex": "c501",
+      "source": "bitb #1",
+      "line": 253
+    },
+    {
+      "address": 6776,
+      "hex": "264a",
+      "source": "bne program_fail",
+      "line": 254
+    },
+    {
+      "address": 6778,
+      "hex": "f61938",
+      "source": "ldab count",
+      "line": 256
+    },
+    {
+      "address": 6781,
+      "hex": "87",
+      "source": "clra",
+      "line": 257
+    },
+    {
+      "address": 6782,
+      "hex": "59",
+      "source": "asld",
+      "line": 258
+    },
+    {
+      "address": 6783,
+      "hex": "7c193c",
+      "source": "std data",
+      "line": 259
+    },
+    {
+      "address": 6786,
+      "hex": "b754",
+      "source": "tfr x,d",
+      "line": 260
+    },
+    {
+      "address": 6788,
+      "hex": "f3193c",
+      "source": "addd data",
+      "line": 261
+    },
+    {
+      "address": 6791,
+      "hex": "253b",
+      "source": "bcs program_fail",
+      "line": 262
+    },
+    {
+      "address": 6793,
+      "hex": "bc193a",
+      "source": "cpd limit",
+      "line": 263
+    },
+    {
+      "address": 6796,
+      "hex": "2236",
+      "source": "bhi program_fail",
+      "line": 264
+    },
+    {
+      "address": 6798,
+      "hex": "1618c8",
+      "source": "jsr select_bank",
+      "line": 265
+    },
+    {
+      "address": 6801,
+      "hex": "8620",
+      "source": "ldaa #$20",
+      "line": 266
+    },
+    {
+      "address": 6803,
+      "hex": "7a1936",
+      "source": "staa cmd",
+      "line": 267
+    },
+    {
+      "address": 6806,
+      "hex": "cd1780",
+      "source": "ldy #$1780",
+      "line": 268
+    },
+    {
+      "address": 6809,
+      "hex": "ec40",
+      "source": "ldd 0,y",
+      "line": 270
+    },
+    {
+      "address": 6811,
+      "hex": "ac00",
+      "source": "cpd 0,x",
+      "line": 271
+    },
+    {
+      "address": 6813,
+      "hex": "2718",
+      "source": "beq word_done",
+      "line": 272
+    },
+    {
+      "address": 6815,
+      "hex": "ec00",
+      "source": "ldd 0,x",
+      "line": 274
+    },
+    {
+      "address": 6817,
+      "hex": "8cffff",
+      "source": "cpd #$ffff",
+      "line": 275
+    },
+    {
+      "address": 6820,
+      "hex": "261e",
+      "source": "bne program_fail",
+      "line": 276
+    },
+    {
+      "address": 6822,
+      "hex": "ec40",
+      "source": "ldd 0,y",
+      "line": 277
+    },
+    {
+      "address": 6824,
+      "hex": "35",
+      "source": "pshy",
+      "line": 278
+    },
+    {
+      "address": 6825,
+      "hex": "1618d8",
+      "source": "jsr command",
+      "line": 279
+    },
+    {
+      "address": 6828,
+      "hex": "31",
+      "source": "puly",
+      "line": 280
+    },
+    {
+      "address": 6829,
+      "hex": "c100",
+      "source": "cmpb #0",
+      "line": 281
+    },
+    {
+      "address": 6831,
+      "hex": "2613",
+      "source": "bne program_fail",
+      "line": 282
+    },
+    {
+      "address": 6833,
+      "hex": "ec40",
+      "source": "ldd 0,y",
+      "line": 283
+    },
+    {
+      "address": 6835,
+      "hex": "ac00",
+      "source": "cpd 0,x",
+      "line": 284
+    },
+    {
+      "address": 6837,
+      "hex": "260d",
+      "source": "bne program_fail",
+      "line": 285
+    },
+    {
+      "address": 6839,
+      "hex": "1a02",
+      "source": "leax 2,x",
+      "line": 287
+    },
+    {
+      "address": 6841,
+      "hex": "1942",
+      "source": "leay 2,y",
+      "line": 288
+    },
+    {
+      "address": 6843,
+      "hex": "731938",
+      "source": "dec count",
+      "line": 289
+    },
+    {
+      "address": 6846,
+      "hex": "26d9",
+      "source": "bne program_word",
+      "line": 290
+    },
+    {
+      "address": 6848,
+      "hex": "c7",
+      "source": "clrb",
+      "line": 291
+    },
+    {
+      "address": 6849,
+      "hex": "061925",
+      "source": "jmp restore",
+      "line": 292
+    },
+    {
+      "address": 6852,
+      "hex": "c601",
+      "source": "ldab #1",
+      "line": 294
+    },
+    {
+      "address": 6854,
+      "hex": "061925",
+      "source": "jmp restore",
+      "line": 295
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="DSP2-Studio" Manufacturer="sda2" Version="$(ProductVersion)" Language="1033"
+           UpgradeCode="6B0E1C52-9E07-4D9B-A3C4-2D5A1E7F0D21" Scope="perMachine" InstallerVersion="500">
+    <SummaryInformation Description="DSP2-Studio $(ProductVersion) - coding, live tuning and firmware tool for the BMW TOP-DSP2 amplifier" Manufacturer="sda2" />
+    <MajorUpgrade Schedule="afterInstallExecute" DowngradeErrorMessage="A newer version of DSP2-Studio is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="AppIcon.ico" SourceFile="$(RepoDir)\src\Dsp2.Studio\Assets\Dsp2Studio.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/sda2/DSP2-Studio" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/sda2/DSP2-Studio/tree/main/docs" />
+    <Property Id="ARPCOMMENTS" Value="GPL-3.0-or-later. Use at your own risk." />
+
+    <WixVariable Id="WixUILicenseRtf" Value="$(RepoDir)\installer\License.rtf" />
+    <WixVariable Id="WixUIBannerBmp" Value="$(RepoDir)\installer\banner.bmp" />
+    <WixVariable Id="WixUIDialogBmp" Value="$(RepoDir)\installer\dialog.bmp" />
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+    <ui:WixUI Id="WixUI_InstallDir" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Start DSP2-Studio" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <Property Id="WixShellExecTarget" Value="[#StudioExe]" />
+    <CustomAction Id="LaunchApp" DllEntry="WixShellExec" Impersonate="yes" BinaryRef="Wix4UtilCA_X64" />
+    <UI>
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchApp"
+               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 and NOT Installed" />
+    </UI>
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="VendorFolder" Name="sda2">
+        <Directory Id="INSTALLFOLDER" Name="DSP2-Studio">
+          <Directory Id="DocsFolder" Name="docs">
+            <Directory Id="DocsImgFolder" Name="img" />
+          </Directory>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="MenuFolder" Name="DSP2-Studio" />
+    </StandardDirectory>
+
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Component>
+        <File Id="StudioExe" Source="$(PublishDir)\DSP2-Studio.exe" KeyPath="yes" />
+      </Component>
+      <Component>
+        <File Id="CliExe" Source="$(PublishDir)\dsp2.exe" KeyPath="yes" />
+        <Environment Id="PathCli" Name="PATH" Value="[INSTALLFOLDER]" Permanent="no" Part="last" Action="set" System="yes" />
+      </Component>
+      <Component NeverOverwrite="yes" Permanent="no">
+        <File Id="Settings" Source="$(PublishDir)\appsettings.json" KeyPath="yes" />
+      </Component>
+      <Component>
+        <File Id="LicenseTxt" Source="$(RepoDir)\LICENSE" Name="LICENSE.txt" KeyPath="yes" />
+      </Component>
+      <Component>
+        <File Id="ReadmeMd" Source="$(RepoDir)\README.md" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <ComponentGroup Id="DocFiles" Directory="DocsFolder">
+      <Files Include="$(RepoDir)\docs\*.md" />
+      <Files Include="$(RepoDir)\docs\*.html" />
+    </ComponentGroup>
+    <ComponentGroup Id="DocImages" Directory="DocsImgFolder">
+      <Files Include="$(RepoDir)\docs\img\*.png" />
+    </ComponentGroup>
+    <StandardDirectory Id="DesktopFolder">
+      <Component Id="DesktopLink" Guid="8D7F0B11-5A52-4C51-9E2B-0F6C3A9D4E17">
+        <Shortcut Id="DesktopStudio" Name="DSP2-Studio" Target="[#StudioExe]" WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKCU" Key="Software\sda2\DSP2-Studio" Name="desktop" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <Component Id="MenuLinks" Directory="MenuFolder" Guid="3C1A9B57-0C4E-4E0F-9F61-7A2B1D2C8E44">
+      <util:InternetShortcut xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util" Id="WebDocs" Name="DSP2-Studio documentation"
+                             Target="https://github.com/sda2/DSP2-Studio/tree/main/docs" />
+      <Shortcut Id="MenuStudio" Name="DSP2-Studio" Target="[#StudioExe]" WorkingDirectory="INSTALLFOLDER"
+                Description="Coding, live tuning and firmware for the BMW TOP-DSP2 amplifier" />
+      <Shortcut Id="LocalDocs" Name="DSP2-Studio manual (local)" Target="[DocsFolder]HANDBUCH.html" />
+      <Shortcut Id="UninstallLink" Name="Uninstall DSP2-Studio" Target="[System64Folder]msiexec.exe" Arguments="/x [ProductCode]" />
+      <RemoveFolder Id="RemoveMenu" On="uninstall" />
+      <RegistryValue Root="HKCU" Key="Software\sda2\DSP2-Studio" Name="menu" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <Feature Id="Main" Title="DSP2-Studio" Level="1">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentGroupRef Id="DocFiles" />
+      <ComponentGroupRef Id="DocImages" />
+      <ComponentRef Id="MenuLinks" />
+      <ComponentRef Id="DesktopLink" />
+    </Feature>
+  </Package>
+</Wix>

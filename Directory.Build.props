@@ -1,0 +1,13 @@
+<Project>
+  <!-- Shared metadata for all DSP2-Studio projects -->
+  <PropertyGroup>
+    <Version>1.0.0</Version>
+    <Company>sda2</Company>
+    <Authors>sda2</Authors>
+    <Product>DSP2-Studio</Product>
+    <Copyright>Copyright (c) 2026 sda2. Licensed under GPL-3.0-or-later.</Copyright>
+    <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/sda2/DSP2-Studio</RepositoryUrl>
+    <NeutralLanguage>en</NeutralLanguage>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,227 @@
+1800  39           pshc
+1801  1410         sei
+1803  34           pshx
+1804  35           pshy
+1805  b62030       ldaa $2030
+1808  36           psha
+1809  b62103       ldaa $2103
+180C  36           psha
+180D  161885       jsr preflight
+1810  c100         cmpb #0
+1812  2652         bne erase_fail
+1814  8640         ldaa #$40
+1816  7a1936       staa cmd
+1819  863f         ldaa #$3f
+181B  7a1937       staa page
+181E  ce9e00       ldx #$9e00
+1821  1618c8       jsr select_bank
+1824  16186a       jsr erase_sector
+1827  c100         cmpb #0
+1829  263b         bne erase_fail
+182B  8638         ldaa #$38
+182D  7a1937       staa page
+1830  ce8000       ldx #$8000
+1833  ccc000       ldd #$c000
+1836  b61937       ldaa page
+1839  813f         cmpa #$3f
+183B  2605         bne full_page
+183D  cc9e00       ldd #$9e00
+1840  2003         bra set_limit
+1842  ccc000       ldd #$c000
+1845  7c193a       std limit
+1848  1618c8       jsr select_bank
+184B  16186a       jsr erase_sector
+184E  c100         cmpb #0
+1850  2614         bne erase_fail
+1852  be193a       cpx limit
+1855  25f4         bcs erase_next
+1857  721937       inc page
+185A  b61937       ldaa page
+185D  8140         cmpa #$40
+185F  26cf         bne erase_page
+1861  c601         ldab #1
+1863  061925       jmp restore
+1866  c7           clrb
+1867  061925       jmp restore
+186A  ccffff       ldd #$ffff
+186D  1618d8       jsr command
+1870  c100         cmpb #0
+1872  2610         bne sector_return
+1874  cd0100       ldy #$100
+1877  ec00         ldd 0,x
+1879  8cffff       cpd #$ffff
+187C  2647         bne bad
+187E  1a02         leax 2,x
+1880  03           dey
+1881  26f4         bne blank_loop
+1883  c7           clrb
+1884  3d           rts
+1885  791939       clr fault
+1888  b62100       ldaa $2100
+188B  8194         cmpa #$94
+188D  2636         bne bad
+188F  b6203c       ldaa $203c
+1892  8145         cmpa #$45
+1894  262f         bne bad
+1896  8601         ldaa #1
+1898  7a2103       staa $2103
+189B  b62104       ldaa $2104
+189E  81ff         cmpa #$ff
+18A0  2623         bne bad
+18A2  b62105       ldaa $2105
+18A5  84c0         anda #$c0
+18A7  81c0         cmpa #$c0
+18A9  261a         bne bad
+18AB  87           clra
+18AC  7a2103       staa $2103
+18AF  b62104       ldaa $2104
+18B2  81d7         cmpa #$d7
+18B4  2704         beq fprot_ok
+18B6  81c7         cmpa #$c7
+18B8  260b         bne bad
+18BA  b62105       ldaa $2105
+18BD  84c0         anda #$c0
+18BF  81c0         cmpa #$c0
+18C1  2602         bne bad
+18C3  c7           clrb
+18C4  3d           rts
+18C5  c601         ldab #1
+18C7  3d           rts
+18C8  b61937       ldaa page
+18CB  7a2030       staa $2030
+18CE  883f         eora #$3f
+18D0  44           lsra
+18D1  44           lsra
+18D2  8403         anda #3
+18D4  7a2103       staa $2103
+18D7  3d           rts
+18D8  7c193c       std data
+18DB  b62105       ldaa $2105
+18DE  84c0         anda #$c0
+18E0  81c0         cmpa #$c0
+18E2  2631         bne fatal
+18E4  8655         ldaa #$55
+18E6  7a203f       staa $203f
+18E9  86aa         ldaa #$aa
+18EB  7a203f       staa $203f
+18EE  8630         ldaa #$30
+18F0  7a2105       staa $2105
+18F3  fc193c       ldd data
+18F6  6c00         std 0,x
+18F8  b61936       ldaa cmd
+18FB  7a2106       staa $2106
+18FE  8680         ldaa #$80
+1900  7a2105       staa $2105
+1903  a7           nop
+1904  a7           nop
+1905  a7           nop
+1906  a7           nop
+1907  a7           nop
+1908  cdffff       ldy #$ffff
+190B  b62105       ldaa $2105
+190E  8540         bita #$40
+1910  260d         bne completed
+1912  03           dey
+1913  26f6         bne busy
+1915  86ee         ldaa #$ee
+1917  7a1939       staa fault
+191A  79203f       clr $203f
+191D  20fe         bra halt
+191F  8430         anda #$30
+1921  26a2         bne bad
+1923  c7           clrb
+1924  3d           rts
+1925  32           pula
+1926  7a2103       staa $2103
+1929  32           pula
+192A  7a2030       staa $2030
+192D  31           puly
+192E  30           pulx
+192F  38           pulc
+1930  0a           rtc
+1A00  39           pshc
+1A01  1410         sei
+1A03  34           pshx
+1A04  35           pshy
+1A05  b62030       ldaa $2030
+1A08  36           psha
+1A09  b62103       ldaa $2103
+1A0C  36           psha
+1A0D  7b1937       stab page
+1A10  161885       jsr preflight
+1A13  c100         cmpb #0
+1A15  182600ab     lbne program_fail
+1A19  e68a         ldab 10,sp
+1A1B  182700a5     lbeq program_fail
+1A1F  c10d         cmpb #13
+1A21  1822009f     lbhi program_fail
+1A25  7b1938       stab count
+1A28  ee8b         ldx 11,sp
+1A2A  b61937       ldaa page
+1A2D  2623         bne banked
+1A2F  c101         cmpb #1
+1A31  1826008f     lbne program_fail
+1A35  8edffc       cpx #$dffc
+1A38  2707         beq fixed_ok
+1A3A  8edffe       cpx #$dffe
+1A3D  18260083     lbne program_fail
+1A41  b754         tfr x,d
+1A43  834000       subd #$4000
+1A46  b745         tfr d,x
+1A48  863f         ldaa #$3f
+1A4A  7a1937       staa page
+1A4D  cca000       ldd #$a000
+1A50  201a         bra program_limit
+1A52  8138         cmpa #$38
+1A54  256e         bcs program_fail
+1A56  813f         cmpa #$3f
+1A58  226a         bhi program_fail
+1A5A  ccc000       ldd #$c000
+1A5D  b61937       ldaa page
+1A60  813f         cmpa #$3f
+1A62  2605         bne bank_full
+1A64  cc9ffc       ldd #$9ffc
+1A67  2003         bra program_limit
+1A69  ccc000       ldd #$c000
+1A6C  7c193a       std limit
+1A6F  8e8000       cpx #$8000
+1A72  2550         bcs program_fail
+1A74  b754         tfr x,d
+1A76  c501         bitb #1
+1A78  264a         bne program_fail
+1A7A  f61938       ldab count
+1A7D  87           clra
+1A7E  59           asld
+1A7F  7c193c       std data
+1A82  b754         tfr x,d
+1A84  f3193c       addd data
+1A87  253b         bcs program_fail
+1A89  bc193a       cpd limit
+1A8C  2236         bhi program_fail
+1A8E  1618c8       jsr select_bank
+1A91  8620         ldaa #$20
+1A93  7a1936       staa cmd
+1A96  cd1780       ldy #$1780
+1A99  ec40         ldd 0,y
+1A9B  ac00         cpd 0,x
+1A9D  2718         beq word_done
+1A9F  ec00         ldd 0,x
+1AA1  8cffff       cpd #$ffff
+1AA4  261e         bne program_fail
+1AA6  ec40         ldd 0,y
+1AA8  35           pshy
+1AA9  1618d8       jsr command
+1AAC  31           puly
+1AAD  c100         cmpb #0
+1AAF  2613         bne program_fail
+1AB1  ec40         ldd 0,y
+1AB3  ac00         cpd 0,x
+1AB5  260d         bne program_fail
+1AB7  1a02         leax 2,x
+1AB9  1942         leay 2,y
+1ABB  731938       dec count
+1ABE  26d9         bne program_word
+1AC0  c7           clrb
+1AC1  061925       jmp restore
+1AC4  c601         ldab #1
+1AC6  061925       jmp restore

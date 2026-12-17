@@ -1,0 +1,20 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <!-- MSI for DSP2-Studio. Build after publishing the programs:
+         dotnet publish ..\src\Dsp2.Studio -c Release -r win-x64 -o ..\artifacts\publish
+         dotnet publish ..\src\Dsp2.Cli    -c Release -r win-x64 -o ..\artifacts\publish
+         dotnet build DSP2-Studio.Installer.wixproj -c Release
+       or simply run ..\build-release.ps1 -->
+  <PropertyGroup>
+    <ProductVersion Condition="'$(ProductVersion)' == ''">1.0.0</ProductVersion>
+    <OutputName>DSP2-Studio-$(ProductVersion)-x64</OutputName>
+    <Platform>x64</Platform>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <DefineConstants>ProductVersion=$(ProductVersion);PublishDir=$(MSBuildThisFileDirectory)..\artifacts\publish;RepoDir=$(MSBuildThisFileDirectory)..</DefineConstants>
+    <OutputPath>$(MSBuildThisFileDirectory)..\artifacts\installer\</OutputPath>
+    <SuppressValidation>false</SuppressValidation>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="WixToolset.UI.wixext" Version="5.0.2" />
+    <PackageReference Include="WixToolset.Util.wixext" Version="5.0.2" />
+  </ItemGroup>
+</Project>

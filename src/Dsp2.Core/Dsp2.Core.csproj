@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Dsp2.Core</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.IO.Ports" Version="11.0.0" />
+    <PackageReference Include="System.Text.Encoding.CodePages" Version="11.0.0" />
+  </ItemGroup>
+
+  <!-- BMW coding parameters (DSP_E85.C02, text export) and the audited FPROT kernel pair travel inside the assembly;
+       the kernels are still checked against their manifest (SHA-256) and the loader CRC 8389. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\DSP_E85.C02.txt" LogicalName="Dsp2.Core.DSP_E85.C02.txt" />
+    <EmbeddedResource Include="Resources\Kernels\manifest.json" LogicalName="Dsp2.Core.Kernels.manifest.json" />
+    <EmbeddedResource Include="Resources\Kernels\erase_EXPERIMENTAL.bin" LogicalName="Dsp2.Core.Kernels.erase_EXPERIMENTAL.bin" />
+    <EmbeddedResource Include="Resources\Kernels\program_EXPERIMENTAL.bin" LogicalName="Dsp2.Core.Kernels.program_EXPERIMENTAL.bin" />
+    <!-- Mod firmware as patches (own code + copy references into the user's base image, no manufacturer code) -->
+    <EmbeddedResource Include="Resources\Mods\*.json" LogicalName="Dsp2.Core.Mods.%(Filename).json" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,14 @@
+bin/
+obj/
+artifacts/
+*.user
+.vs/
+TestResults/
+__pycache__/
+*.wixpdb
+# never commit manufacturer firmware or device dumps
+*.bin
+!src/Dsp2.Core/Resources/Kernels/*.bin
+*.epb
+*.s19
+docs/*.html

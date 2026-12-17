@@ -1,16 +1,18 @@
-"""Bruecke: simuliertes DSP2-Geraet (analysis/flash_device_sim.FakeDSP) ueber stdin/stdout.
+"""Bridge: simulated DSP2 device (analysis/flash_device_sim.FakeDSP, research data, not published)
+over stdin/stdout.
 
-Damit testet die C#-Suite den portierten Flasher gegen dasselbe Geraetemodell wie die Python-Tests,
-inklusive Ausfuehrung der hochgeladenen Kernel im Instruktionsmodell. Eine Zeile je Befehl, Felder durch Tabulator getrennt (Pfade mit Leerzeichen):
+The C# suite uses it to test the flasher against the same device model as the Python tests,
+including execution of the uploaded kernels in the instruction model. One line per command,
+fields separated by tabs (paths may contain spaces):
 
-    NEW <flash.bin> [<ident hex ohne Leerzeichen> | -] [NOISY]
-    XOR <offset> <mask>                 Flashbyte veraendern (vor dem Test)
+    NEW <flash.bin> [<ident hex without spaces> | -] [NOISY]
+    XOR <offset> <mask>                 change a flash byte (before the test)
     SET power_fail_after|corrupt_upload <int|none>
     SET drop_reply <i,j,...>
-    T <frame hex>                       -> OK <antwort hex> | NEG <code hex> <frame hex> | TIMEOUT <text> | ERR <text>
-    POWER                               Reset (Marke entscheidet Anwendung/Loader)
+    T <frame hex>                       -> OK <answer hex> | NEG <code hex> <frame hex> | TIMEOUT <text> | ERR <text>
+    POWER                               reset (the mark decides application/loader)
     STATE                               -> JSON: mode, sha256, commands, reads
-    DUMP <pfad>                         Flash schreiben
+    DUMP <path>                         write the flash
 """
 import hashlib
 import json
@@ -27,7 +29,7 @@ NEG = re.compile(r'Negative K-Bus-Antwort: ((?:[0-9a-f]{2} ?)+)')
 
 
 class Noisy(FakeDSP):
-    """Gueltige Rahmen mit fremdem Inhalt, wie test_foreign_answers_single_read."""
+    """Valid frames with foreign content, as in test_foreign_answers_single_read."""
     foreign = bytes.fromhex('10 40 FE FE 00 00 00 01 08 A4') + bytes(22)
 
     def __init__(self, *a, **k):

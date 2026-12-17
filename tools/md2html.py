@@ -109,7 +109,7 @@ def convert(md: str) -> str:
             i += 1
         out.append('<p>' + inline(' '.join(buf)) + '</p>')
     body = '\n'.join(out)
-    return (f'<!DOCTYPE html>\n<html lang="de"><head><meta charset="utf-8"><title>{html.escape(title or "DSP2-Studio")}</title>'
+    return (f'<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><title>{html.escape(title or "DSP2-Studio")}</title>'
             f'<style>{CSS}</style></head><body>\n{body}\n</body></html>\n')
 
 

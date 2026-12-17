@@ -1,226 +1,224 @@
-# Firmware und Sonderfunktionen
+# Firmware and special functions
 
-Dieses Dokument beschreibt die Firmware des TOP-DSP2, wie DSP2-Studio sie erkennt und was die
-**Mod-Firmware 0.3** zusätzlich kann. Wie sie auf das Gerät kommt, steht im [Flasher](FLASHER.md).
+This document describes the TOP-DSP2 firmware, how DSP2-Studio detects it and what the
+**mod firmware 0.3** adds. How it gets onto the device is described in the [flasher](FLASHER.md).
 
-Kennzeichnung: **belegt** = am Gerät gemessen oder im Code nachgewiesen, **Hypothese** = plausibel,
-nicht gemessen.
+Labels: **proven** = measured on the device or shown in the code, **hypothesis** = plausible, not measured.
 
-## Inhalt
+## Contents
 
-- [Aufbau des Verstärkers](#aufbau-des-verstärkers)
-- [Unterstützte Firmwarestände](#unterstützte-firmwarestände)
-- [Firmwareerkennung](#firmwareerkennung)
-- [Mod-Firmware 0.3](#mod-firmware-03)
-- [Zweistufiges Delay](#zweistufiges-delay)
-- [RX-Wächter und write37](#rx-wächter-und-write37)
-- [Live-Wege der Firmware](#live-wege-der-firmware)
-- [Mod-Firmware erzeugen](#mod-firmware-erzeugen)
-- [Patch-Prinzip](#patch-prinzip)
-- [Versionen der Mod](#versionen-der-mod)
-- [Grenzen und offene Punkte](#grenzen-und-offene-punkte)
+- [Amplifier hardware](#amplifier-hardware)
+- [Supported firmware versions](#supported-firmware-versions)
+- [Firmware detection](#firmware-detection)
+- [Mod firmware 0.3](#mod-firmware-03)
+- [Two-stage delay](#two-stage-delay)
+- [RX guard and write37](#rx-guard-and-write37)
+- [Live paths of the firmware](#live-paths-of-the-firmware)
+- [Building the mod firmware](#building-the-mod-firmware)
+- [Patch principle](#patch-principle)
+- [Mod versions](#mod-versions)
+- [Limits and open points](#limits-and-open-points)
 
-## Aufbau des Verstärkers
+## Amplifier hardware
 
-| Baustein | Aufgabe |
+| Part | Task |
 |---|---|
-| MCU Freescale MC9S12DG256 (HCS12) | Steuerung, Diagnose (DS2/K-Bus), lädt die DSP-Programme und Parameter. Flash 256 KB, als 2-MB-Abbild im BDM-Layout gespeichert (Seiten 38–3F). |
-| DSP 1 (Motorola DSP56364) | Eingänge, Raumklang (BMW) bzw. Gruppen-Delay (Mod), Kompressor. 24 Bit, 44,1 kHz. |
-| DSP 2 (DSP56364) | Filterbank mit 40 Biquad-Records, Routing auf 12 Ausgänge, Basszweig (Summe), Sub-Limiter, Fein-Delay (Mod). |
-| Wandler AD1836 / AD1833 | DAC-Kanäle 0–5 bzw. 6–11. Die Lautstärke je Kanal ist die Wandlerdämpfung (0 bis −60 dB). |
-| EEPROMs | internes EEPROM 4 KB (Blöcke 00–3F) und SPI-EEPROM M95160 (Blöcke 40–BE): Codierung, Filterbank, Kennfelder. |
+| MCU Freescale MC9S12DG256 (HCS12) | Control, diagnostics (DS2/K-Bus), loads the DSP programs and parameters. 256 KB flash, stored as a 2 MB image in BDM layout (pages 38–3F). |
+| DSP 1 (Motorola DSP56364) | Inputs, surround (BMW) or group delay (mod), compressor. 24 bit, 44.1 kHz. |
+| DSP 2 (DSP56364) | Filter bank with 40 biquad records, routing to 12 outputs, bass path (sum), sub limiter, fine delay (mod). |
+| Converters AD1836 / AD1833 | DAC channels 0–5 and 6–11. The volume per channel is the converter attenuation (0 to −60 dB). |
+| EEPROMs | internal EEPROM 4 KB (blocks 00–3F) and SPI EEPROM M95160 (blocks 40–BE): coding, filter bank, maps. |
 
-Die Codierung besteht aus 154 Diagnoseblöcken. Die Filterbank (880 Byte, Blöcke 47–7D) enthält
-Routing-Kopf und 40 Records mit je fünf Koeffizienten b0, b1, b2, a1, a2 im Format Q3.21. Die MCU lädt
-die Filter bei jedem Start in die DSPs. Diagnose-Schreiben ändert nur das EEPROM; erst ein Neustart
-(`1C 00`) oder ein Live-Weg bringt die Werte in den DSP.
+The coding consists of 154 diagnostic blocks. The filter bank (880 bytes, blocks 47–7D) holds a routing
+header and 40 records with five coefficients each, b0, b1, b2, a1, a2 in Q3.21 format. The MCU loads the
+filters into the DSPs at every start. A diagnostic write only changes the EEPROM; only a restart (`1C 00`)
+or a live path brings the values into the DSP.
 
-## Unterstützte Firmwarestände
+## Supported firmware versions
 
-| Firmware | Teilenummer | Ident | gespeicherte Flash-CRC | Mod-Patch |
+| Firmware | Part number | Ident | stored flash CRC | Mod patch |
 |---|---|---|---|---|
-| BMW-Original | 9.138.102 HW 05 | SW 02 DI 06 CI 03 | `3DC3` | ✔ (Mod 0.3 → CRC `1B6F`) |
-| BMW-Original | 9.125.751 HW 04 | SW 02 DI 06 CI 02 | `C02D` | ✔ (Mod 0.3 → CRC `52BF`) |
-| Mod 0.3 | wie Basis | unverändert (NCS-tauglich) | `1B6F` / `52BF` | – |
-| andere Stände | – | – | – | nein; Studio warnt, Funktionen eingeschränkt |
+| BMW original | 9.138.102 HW 05 | SW 02 DI 06 CI 03 | `3DC3` | ✔ (mod 0.3 → CRC `1B6F`) |
+| BMW original | 9.125.751 HW 04 | SW 02 DI 06 CI 02 | `C02D` | ✔ (mod 0.3 → CRC `52BF`) |
+| Mod 0.3 | as base | unchanged (NCS compatible) | `1B6F` / `52BF` | – |
+| other versions | – | – | – | no; the studio warns, functions are limited |
 
-Die DSP-Programme beider BMW-Stände sind bytegleich; die CI02-Fassung liegt 15 Byte tiefer im Flash.
-Deshalb gibt es je Basis einen eigenen Patch mit identischem Mod-Code.
+The DSP programs of both BMW versions are byte-identical; in the CI02 version they sit 15 bytes lower in
+the flash. That is why each base has its own patch with identical mod code.
 
-## Firmwareerkennung
+## Firmware detection
 
-Die Ident (Befehl `00`) liefert Teilenummer, HW, SW, DI und CI. Eine Mod behält SW/DI/CI, damit NCS
-und Diagnose das Gerät weiter kennen. DSP2-Studio liest deshalb bei jeder Ident zusätzlich, nur lesend:
+The ident (command `00`) returns part number, HW, SW, DI and CI. A mod keeps SW/DI/CI so that NCS and
+diagnostics still recognise the unit. DSP2-Studio therefore also reads, read-only, at every ident:
 
-| Adresse | Länge | Inhalt |
+| Address | Length | Contents |
 |---|---|---|
-| `3F:DFFC` | 2 | gespeicherte Flash-CRC – Fingerabdruck des Abbilds |
-| `3A:8000` | 32 | Mod-Infoblock `T2MD` (Seite 3A ist in allen BMW-Abbildern leer) |
+| `3F:DFFC` | 2 | stored flash CRC – fingerprint of the image |
+| `3A:8000` | 32 | mod info block `T2MD` (page 3A is empty in all BMW images) |
 
-Aufbau des Mod-Infoblocks (32 Byte):
+Layout of the mod info block (32 bytes):
 
-| Byte | Inhalt |
+| Byte | Contents |
 |---|---|
-| 0–3 | Kennung `T2MD` |
-| 4 | Layout (1) |
-| 5 | Familie (1 = zweistufiges Delay) |
-| 6–7 | Version, z. B. `00 03` |
-| 8–10 | SW, DI, CI der Basis |
-| 11 | Schema |
-| 12–15 | Funktionsbits (siehe unten) |
-| 16–19 | Teilenummer der Basis (BCD) |
-| 20–23 | Builddatum (BCD) |
-| 24–29 | reserviert (`FF`) |
-| 30–31 | CRC-16/ARC über Byte 0–29 |
+| 0–3 | tag `T2MD` |
+| 4 | layout (1) |
+| 5 | family (1 = two-stage delay) |
+| 6–7 | version, e.g. `00 03` |
+| 8–10 | SW, DI, CI of the base |
+| 11 | schema |
+| 12–15 | feature bits (see below) |
+| 16–19 | part number of the base (BCD) |
+| 20–23 | build date (BCD) |
+| 24–29 | reserved (`FF`) |
+| 30–31 | CRC-16/ARC over bytes 0–29 |
 
-Funktionsbits: 0 `delay2`, 1 `raw_host`, 2 `live_bank`, 3 `surround`, 4 `rear_delay`, 5 `rx_guard`,
-6 `write37`. Mod 0.3 setzt `delay2 raw_host live_bank rx_guard write37` (`0x67`).
+Feature bits: 0 `delay2`, 1 `raw_host`, 2 `live_bank`, 3 `surround`, 4 `rear_delay`, 5 `rx_guard`,
+6 `write37`. Mod 0.3 sets `delay2 raw_host live_bank rx_guard write37` (`0x67`).
 
-Aus Ident, CRC und Infoblock entsteht ein **Profil**. Es bestimmt, welche Ansichten das Studio zeigt
-und welche Schreibwege es erlaubt:
+Ident, CRC and info block give a **profile**. It decides which views the studio shows and which write
+paths it allows:
 
-| Profil | Surround | Rear delay | Delay | Live-Bank | Blöcke 00–3F schreiben |
+| Profile | Surround | Rear delay | Delay | Live bank | Write blocks 00–3F |
 |---|---|---|---|---|---|
-| BMW-Original | ✔ | ✔ | – | ✔ | ✔ |
+| BMW original | ✔ | ✔ | – | ✔ | ✔ |
 | Mod 0.3 | – | – | ✔ | ✔ | ✔ |
-| Mod 0.2 (älter) | – | – | ✔ | ✔ | **gesperrt** (RX-Wächter, siehe unten) |
-| unbekannt | ✔ | ✔ | – | – | ✔, mit Warnung |
+| Mod 0.2 (older) | – | – | ✔ | ✔ | **locked** (RX guard, see below) |
+| unknown | ✔ | ✔ | – | – | ✔, with warning |
 
-Ohne Gerät leitet das Studio das Profil aus der geladenen Datei ab (Delay-Marker vorhanden → Mod).
-Live-Senden wird verweigert, wenn das erkannte Gerät nicht zum geladenen Stand passt.
-Kommandozeile: `dsp2 fwid --port COM3`.
+Without a device the studio derives the profile from the loaded file (delay markers present → mod).
+Live transfer is refused if the detected device does not match the loaded state.
+Command line: `dsp2 fwid --port COM3`.
 
 ![Expert › Firmware](img/firmware.png)
 
-## Mod-Firmware 0.3
+## Mod firmware 0.3
 
-Die Mod ersetzt den Raumklang der BMW-Firmware durch ein **zweistufiges Delay** (Laufzeitkorrektur je
-Ausgang) und behebt einen Fehler im K-Bus-Empfang. Alles andere bleibt wie bei BMW: Filterbank,
-Routing, Loudness, GAL/GAE, Kompressor, Limiter, Diagnose, Ident und Codierindex.
+The mod replaces the surround of the BMW firmware with a **two-stage delay** (time alignment per
+output) and fixes a bug in the K-Bus receiver. Everything else stays as in the BMW firmware: filter bank,
+routing, loudness, GAL/GAE, compressor, limiter, diagnostics, ident and coding index.
 
-| Funktion | Bit | Bedeutung |
+| Feature | Bit | Meaning |
 |---|---|---|
-| `delay2` | 0 | Zweistufiges Delay: 4 Gruppen in DSP 1, 12 Feinwerte in DSP 2 |
-| `raw_host` | 1 | Roher Schreibweg `1C 14 t <Hostpaket>` in X/Y-Speicher der DSPs (auch BMW) – nutzt das Studio für die Gruppen live |
-| `live_bank` | 2 | Filterbank live in den DSP-RAM (`1C 20/21/22/26/11/13`, auch BMW) |
-| `rx_guard` | 5 | Längenprüfung im K-Bus-Empfang, schützt RAM `$1AF` |
-| `write37` | 6 | Ausnahme im Wächter: Blockschreiben `09` mit 37-Byte-Rahmen bleibt erlaubt |
-| `surround`, `rear_delay` | 3, 4 | **nicht** gesetzt: Raumklang und BMW-Heckdelay entfallen |
+| `delay2` | 0 | Two-stage delay: 4 groups in DSP 1, 12 fine values in DSP 2 |
+| `raw_host` | 1 | Raw write path `1C 14 t <host packet>` into the X/Y memory of the DSPs (also BMW) – the studio uses it for the groups live |
+| `live_bank` | 2 | Filter bank live into the DSP RAM (`1C 20/21/22/26/11/13`, also BMW) |
+| `rx_guard` | 5 | Length check in the K-Bus receiver, protects RAM `$1AF` |
+| `write37` | 6 | Exception in the guard: block write `09` with a 37-byte frame stays allowed |
+| `surround`, `rear_delay` | 3, 4 | **not** set: surround and the BMW rear delay are dropped |
 
-Geändert werden 9 Stellen der Anwendung mit 4,2 KB:
+9 places in the application are changed, 4.2 KB in total:
 
-| Stelle | Änderung |
+| Place | Change |
 |---|---|
-| DSP-1-Programm (3D:8533, Länge 1258 Worte unverändert) | Raumklangregion P:$282–$362 durch die Gruppen-Delay-Routine ersetzt; P:$257–$25A liefert L/R statt Null |
-| DSP-2-Programm | nach 3D:AA2C verlegt und erweitert (1227 Worte, unter der P-RAM-Grenze von 1280); Feinroutine ab P:$48B, Aufruf bei P:$287; Hauptfilterschleife rechnet 36 statt 40 Records |
-| DSP-Lader der MCU | neue Adresse und Wortzahl für DSP 2 |
-| K-Bus-Empfang | Aufruf des RX-Wächters (3A:8040) |
-| Seite 3A | Mod-Infoblock (3A:8000) und Wächter (3A:8040) |
-| 3F:DFFC | neue Flash-CRC |
+| DSP 1 program (3D:8533, length 1258 words unchanged) | surround region P:$282–$362 replaced by the group delay routine; P:$257–$25A delivers L/R instead of zero |
+| DSP 2 program | moved to 3D:AA2C and extended (1227 words, below the P-RAM limit of 1280); fine routine from P:$48B, called at P:$287; the main filter loop computes 36 instead of 40 records |
+| DSP loader of the MCU | new address and word count for DSP 2 |
+| K-Bus receiver | call of the RX guard (3A:8040) |
+| page 3A | mod info block (3A:8000) and guard (3A:8040) |
+| 3F:DFFC | new flash CRC |
 
-Loader, Vektoren, EEPROM-Inhalte und Ident bleiben unverändert. Das Sonderprogramm 3D:A192 und das
-alte DSP-2-Programm bleiben im Flash stehen.
+Loader, vectors, EEPROM contents and ident stay unchanged. The special program at 3D:A192 and the old
+DSP 2 program remain in the flash.
 
-## Zweistufiges Delay
+## Two-stage delay
 
-![Delay-Ansicht](img/delay.png)
+![Delay view](img/delay.png)
 
-| Stufe | Ort | Bereich | Speicher |
+| Stage | Location | Range | Memory |
 |---|---|---|---|
-| **Gruppen** VL, VR, HL, HR | DSP 1, **vor** den Lautsprecherfiltern | je 0–2729 Samples = 0–61,88 ms | vier SRAM-Ringe zu 8190 Byte, 3 Byte je Sample |
-| **Feinwerte** Ausgang 0–11 | DSP 2, **nach** den Filtern | zusammen höchstens 500 Samples = 11,34 ms | X:$200–$3F3, Indizes X:$3F4–$3FF |
+| **Groups** VL, VR, HL, HR | DSP 1, **before** the speaker filters | 0–2729 samples each = 0–61.88 ms | four SRAM rings of 8190 bytes, 3 bytes per sample |
+| **Fine values** output 0–11 | DSP 2, **after** the filters | at most 500 samples in total = 11.34 ms | X:$200–$3F3, indices X:$3F4–$3FF |
 
-Raster: 1 Sample bei 44,1 kHz = 22,676 µs; auch genau ein Sample ist möglich. Eingaben in ms werden
-kaufmännisch auf Samples gerundet; Restbudget und erreichte Werte zeigt die Ansicht.
+Resolution: 1 sample at 44.1 kHz = 22.676 µs; exactly one sample is possible too. Inputs in ms are
+rounded half up to samples; the view shows the remaining budget and the values reached.
 
-**Zuordnung.** Die Gruppen folgen dem Eingangsrouting. Bei der E86-Codierung erhalten die Ausgänge
-0/2/4 die Gruppe VL, 1/3/5 VR, 8 HL und 9 HR. Der Basszweig (Subwoofer-Summe) liest die
-unverzögerten Slots 4/5; Subwoofer können zusätzlich einen Feinwert bekommen.
+**Assignment.** The groups follow the input routing. With the E86 coding outputs 0/2/4 get group VL,
+1/3/5 VR, 8 HL and 9 HR. The bass path (subwoofer sum) reads the undelayed slots 4/5; subwoofers can
+additionally get a fine value.
 
-**Speicherorte.**
+**Storage.**
 
-| Wert | EEPROM | DSP |
+| Value | EEPROM | DSP |
 |---|---|---|
-| Gruppen | Block 12, Byte 0–11 (4 × 24 Bit) | Y:$AC–$AF |
-| Gruppen-Freigabe | Kennung `$444C59` („DLY“) in Block 12 Byte 30 bis Block 13 Byte 1 | Y:$B6 |
-| Feinwerte | Records 36–39 der Filterbank, je drei Werte in den Worten 0–2 | Records 36–39 im X-Speicher |
-| Fein-Freigabe | Kennung `$444C59` im letzten Wort von Record 39 | X:$1FF |
+| Groups | block 12, bytes 0–11 (4 × 24 bit) | Y:$AC–$AF |
+| Group enable | signature `$444C59` ("DLY") from block 12 byte 30 to block 13 byte 1 | Y:$B6 |
+| Fine values | records 36–39 of the filter bank, three values each in words 0–2 | records 36–39 in X memory |
+| Fine enable | signature `$444C59` in the last word of record 39 | X:$1FF |
 
-Ohne Kennung reicht der DSP ungeändert durch. Ungültige Längen oder ein überzogenes Budget lassen den
-betroffenen Ausgang unverzögert. Die Records 36–39 sind deshalb dauerhaft **reserviert**: Sie sind keine
-Filter, das Studio bietet sie nie als freie Biquads an und lehnt eine Bank ab, die sie benutzt.
+Without the signature the DSP passes the signal through unchanged. Invalid lengths or an exceeded budget
+leave the affected output undelayed. Records 36–39 are therefore permanently **reserved**: they are not
+filters, the studio never offers them as free biquads and rejects a bank that uses them.
 
-**Übertragung.**
+**Transfer.**
 
-- *Send live …*: Gruppen über `1C 14 01 <Hostpaket>` nach Y:$AC–$AF, Feinwerte über `1C 22` auf die
-  Records 36–39. Während der Änderung sind die Wandler stumm (`1C 11`), danach stellt das Studio die
-  gespeicherten Pegel wieder her.
-- *Write …*: Blöcke 12/13 und Filterbank mit Rücklesen. Weil jeder Teil einen Live-Weg hat, folgt
-  kein Neustart; die Live-Telegramme bringen den DSP auf den gespeicherten Stand.
-- **Hypothese:** Nach dem Entstummen können die Ringe kurz alte Samples enthalten (höchstens die Länge
-  der geänderten Verzögerung, ≤ 62 ms). Ein Neustart initialisiert sie in jedem Fall neu.
+- *Send live …*: groups via `1C 14 01 <host packet>` to Y:$AC–$AF, fine values via `1C 22` to records
+  36–39. During the change the converters are muted (`1C 11`); afterwards the studio restores the stored
+  levels.
+- *Write …*: blocks 12/13 and the filter bank with read-back. Since every part has a live path, no
+  restart follows; the live telegrams bring the DSP to the stored state.
+- **Hypothesis:** after unmuting, the rings may briefly hold old samples (at most the length of the changed
+  delay, ≤ 62 ms). A restart initialises them in any case.
 
-**Belegt:** Laufzeittest am Bench-Gerät (03.12.2026) bestanden. Die Summenkurve der Übersicht rechnet
-die Delays mit ein (Knopf *Delay*), siehe [Handbuch](HANDBUCH.md#summenkurve).
+**Proven:** runtime test on the bench unit (03.12.2026) passed. The sum curve of the overview includes the
+delays (button *Delay*), see the [manual](MANUAL.md#sum-curve).
 
-Die Delay-Parameter gehören ausschließlich zur Mod. Auf BMW-Firmware würden dieselben Bytes als
-Raumklangparameter und Filterkoeffizienten gelesen; das Studio verhindert das über das Profil.
+The delay parameters belong to the mod only. On BMW firmware the same bytes would be read as surround
+parameters and filter coefficients; the studio prevents this through the profile.
 
-## RX-Wächter und write37
+## RX guard and write37
 
-**Fehler der BMW-Firmware (belegt, statisch):** Der K-Bus-Empfang kopiert einen Rahmen nach RAM
-`$18A`, ohne die Länge zu prüfen. Ab 37 Byte wird RAM `$1AF` überschrieben.
+**Bug in the BMW firmware (proven, static analysis):** the K-Bus receiver copies a frame to RAM `$18A`
+without checking its length. From 37 bytes on, RAM `$1AF` is overwritten.
 
-**Mod 0.2** führte deshalb einen Wächter ein (3A:8040): Rahmen mit mehr als 36 Byte werden verworfen.
-Am Gerät belegt: 36 Byte → Antwort, 37 Byte → keine Antwort, danach normale Ident.
+**Mod 0.2** therefore introduced a guard (3A:8040): frames longer than 36 bytes are dropped. Proven on the
+device: 36 bytes → answer, 37 bytes → no answer, then a normal ident.
 
-Nebenwirkung: Die Blöcke 00–3F (internes EEPROM, u. a. die Delay-Blöcke 12/13) werden als
-37-Byte-Rahmen `3F 23 6A 09 n …` geschrieben – auch im Fahrzeug, weil das Kombi die DS2-Anfrage in
-einen K-Bus-Rahmen umsetzt. Unter Mod 0.2 blieb dieses Schreiben ohne Antwort.
+Side effect: blocks 00–3F (internal EEPROM, including the delay blocks 12/13) are written as 37-byte
+frames `3F 23 6A 09 n …` – in the car too, because the cluster converts the DS2 request into a K-Bus
+frame. Under mod 0.2 these writes got no answer.
 
-**Mod 0.3** (`write37`) lässt einen Rahmen mit `LEN $23` durch, wenn der Befehl `09` ist. `$1AF` wird
-dann wie im Original überschrieben; danach folgt ohnehin der Codiermarker bzw. ein Neustart.
-Am Bench belegt: Blöcke 12 und 47 geschrieben (A0, Rücklesen gleich), andere 37-Byte-Rahmen weiter
-verworfen. DSP2-Studio prüft vor dem Senden jeden Rahmen gegen das Profil und lehnt unter Mod 0.2
-Schreibvorgänge auf 00–3F mit einer Erklärung ab.
+**Mod 0.3** (`write37`) lets a frame with `LEN $23` through if the command is `09`. `$1AF` is then
+overwritten as in the original; the coding marker or a restart follows anyway. Proven on the bench:
+blocks 12 and 47 written (A0, read-back equal), other 37-byte frames still dropped. DSP2-Studio checks
+every frame against the profile before sending and refuses writes to 00–3F under mod 0.2 with an
+explanation.
 
-## Live-Wege der Firmware
+## Live paths of the firmware
 
-Die BMW-Firmware enthält Diagnosebefehle, mit denen sich der DSP-RAM ohne Speichern ändern lässt.
-DSP2-Studio nutzt sie für *Send live …*:
+The BMW firmware contains diagnostic commands that change the DSP RAM without storing. DSP2-Studio uses
+them for *Send live …*:
 
-| Befehl | Wirkung |
+| Command | Effect |
 |---|---|
-| `1C 20` / `1C 21` | Routing 1 und 2 |
-| `1C 22 i s …` | ein Filter-Record (Quelle und fünf Koeffizienten) |
-| `1C 26 i …` / `1C 26 10 …` | Biquads des Summenpfads bzw. Sub-Limiter |
-| `1C 11` | DAC-Pegel aller 12 Kanäle (auch Stummschaltung) |
-| `1C 13` | Kanal-Flags |
-| `1C 14 t <Hostpaket>` | roher Schreibweg in X/Y eines DSP (`raw_host`) |
-| `1C 12 01` | DSP neu laden (ohne MCU-Reset) |
-| `1C 00` | Neustart der MCU (Watchdog), lädt alles aus dem EEPROM |
+| `1C 20` / `1C 21` | routing 1 and 2 |
+| `1C 22 i s …` | one filter record (source and five coefficients) |
+| `1C 26 i …` / `1C 26 10 …` | biquads of the sum path / sub limiter |
+| `1C 11` | DAC levels of all 12 channels (also mute) |
+| `1C 13` | channel flags |
+| `1C 14 t <host packet>` | raw write path into X/Y of a DSP (`raw_host`) |
+| `1C 12 01` | reload the DSPs (without MCU reset) |
+| `1C 00` | restart of the MCU (watchdog), loads everything from the EEPROM |
 
-Die Firmware selbst prüft dabei nichts. Alle Prüfungen macht das Studio: Gerät hält noch die
-geladene Bank, Koeffizienten in Q3.21 darstellbar und stabil, höchstens +12 dB Verstärkung, keine
-Schleifen. Ohne Live-Weg bleiben die Bankbytes 846–872 (u. a. Basszweig); sie wirken erst nach
-*Write to device* und Neustart.
+The firmware itself checks nothing. The studio does all the checks: the device still holds the loaded
+bank, coefficients representable in Q3.21 and stable, at most +12 dB gain, no loops. Bank bytes 846–872
+(including the bass path) have no live path; they take effect only after *Write to device* and a restart.
 
-## Mod-Firmware erzeugen
+## Building the mod firmware
 
-Die Mod wird **aus der eigenen Flash-Sicherung** gebaut. So geht es im Studio:
+The mod is built **from your own flash backup**. In the studio:
 
-1. **Expert › Firmware › Read flash …** liest den Flash des Verstärkers (nur lesend, etwa 10–15 min)
-   und speichert ein 2-MB-Abbild. *Diese Datei ist der Rückweg – gut aufbewahren.*
-2. **Build mod firmware …** wählt diese Datei. Das Studio prüft das Abbild per SHA-256 gegen die
-   unterstützten BMW-Stände, zeigt den passenden Patch und baut das Mod-Abbild.
+1. **Expert › Firmware › Read flash …** reads the amplifier flash (read-only, about 10–15 min) and saves a
+   2 MB image. *This file is your way back – keep it safe.*
+2. **Build mod firmware …** selects this file. The studio checks the image by SHA-256 against the
+   supported BMW versions, shows the matching patch and builds the mod image.
 
    ![Build mod firmware](img/dialog-build-mod.png)
 
-3. Ergebnis: `…_Mod0.3_1B6F.bin` (9.138.102) bzw. `…_Mod0.3_52BF.bin` (9.125.751). SHA-256 und
-   Flash-CRC des Ergebnisses werden geprüft.
-4. **Write firmware …** schreibt das Abbild, siehe [Flasher](FLASHER.md).
+3. Result: `…_Mod0.3_1B6F.bin` (9.138.102) or `…_Mod0.3_52BF.bin` (9.125.751). SHA-256 and flash CRC of
+   the result are checked.
+4. **Write firmware …** writes the image, see the [flasher](FLASHER.md).
 
-Kommandozeile:
+Command line:
 
 ```powershell
 dsp2 memread --port COM3 --flash --out original.bin
@@ -228,43 +226,43 @@ dsp2 mod-build --base original.bin
 dsp2 flash --port COM3 --in-car --image original_Mod0.3_52BF.bin
 ```
 
-`dsp2 mod-build --list` zeigt die eingebauten Patches mit Basis- und Ergebnis-SHA-256.
+`dsp2 mod-build --list` shows the built-in patches with base and result SHA-256.
 
-**Rückweg:** `dsp2 flash --image original.bin` (bzw. *Write firmware …* mit dem Original-Read).
-Der Flasher sichert vor jedem Schreiben zusätzlich Flash und Codierung.
+**Way back:** `dsp2 flash --image original.bin` (or *Write firmware …* with the original read). The flasher
+additionally backs up flash and coding before every write.
 
-## Patch-Prinzip
+## Patch principle
 
-Ein Patch (`src/Dsp2.Core/Resources/Mods/*.json`, Format `dsp2-patch/1`) enthält:
+A patch (`src/Dsp2.Core/Resources/Mods/*.json`, format `dsp2-patch/1`) contains:
 
-- SHA-256 der Basis und des Ergebnisses, Ergebnis-CRC, Funktionsliste;
-- eine Liste von Operationen: **`data`** (eigener Mod-Code, 482 Byte) oder **`copy`** (Bytes, die schon
-  im Abbild des Nutzers stehen, z. B. das verlegte DSP-2-Programm: 3965 Byte als Verweis).
+- SHA-256 of base and result, result CRC, feature list;
+- a list of operations: **`data`** (own mod code, 482 bytes) or **`copy`** (bytes that are already in the
+  user's image, e.g. the relocated DSP 2 program: 3965 bytes as a reference).
 
-Damit enthält weder das Repository noch das Programm Firmware des Herstellers. Angewendet wird nur auf
-die exakte Basis; jede andere Datei lehnt das Programm ab. Erzeugt werden die Patches mit
-`tools/make_mod_patch.py` aus Basis und fertigem Mod-Abbild.
+So neither the repository nor the program contains manufacturer firmware. The patch is only applied to the
+exact base; any other file is refused. The patches are generated with `tools/make_mod_patch.py` from a base
+and the finished mod image.
 
-Quellen des Mod-Codes: [`firmware/mod/delay_target1.asm`](../firmware/mod/delay_target1.asm) (Gruppen,
-DSP 1) und [`firmware/mod/delay_target2.asm`](../firmware/mod/delay_target2.asm) (Feinwerte, DSP 2).
+Sources of the mod code: [`firmware/mod/delay_target1.asm`](../firmware/mod/delay_target1.asm) (groups,
+DSP 1) and [`firmware/mod/delay_target2.asm`](../firmware/mod/delay_target2.asm) (fine values, DSP 2).
 
-## Versionen der Mod
+## Mod versions
 
-| Version | Neu | Bench 9.138.102 | Fahrzeug 9.125.751 | im Release |
+| Version | New | Bench 9.138.102 | Vehicle 9.125.751 | in release |
 |---|---|---|---|---|
-| 0.1 | Prototyp zweistufiges Delay | CRC `262A` | – | nein |
-| 0.2 | Mod-Infoblock, RX-Wächter | CRC `C1CA`, geflasht 03.12.2026 | CRC `881A`, geflasht 03.12.2026 | nein |
-| **0.3** | `write37` (Blockschreiben 00–3F wieder möglich) | CRC `1B6F`, geflasht 04.12.2026 | CRC `52BF`, geflasht 05.12.2026 | **ja** |
+| 0.1 | prototype two-stage delay | CRC `262A` | – | no |
+| 0.2 | mod info block, RX guard | CRC `C1CA`, flashed 03.12.2026 | CRC `881A`, flashed 03.12.2026 | no |
+| **0.3** | `write37` (block writes 00–3F possible again) | CRC `1B6F`, flashed 04.12.2026 | CRC `52BF`, flashed 05.12.2026 | **yes** |
 
-Wer noch 0.2 hat, flasht 0.3 einfach darüber (der Flasher akzeptiert beide als bekannte Abbilder).
+If you still have 0.2, simply flash 0.3 over it (the flasher accepts both as known images).
 
-## Grenzen und offene Punkte
+## Limits and open points
 
-- Nur die zwei genannten BMW-Stände sind unterstützt. Andere Teilenummern oder Codierindizes brauchen
-  eine eigene Analyse.
-- Raumklang (BMW-Surround) und das feste BMW-Heckdelay gibt es mit der Mod nicht; das Delay ersetzt sie.
-- Die Elektrik von HW 04 und HW 05 ist nicht verglichen. Jede Mod läuft auf ihrer eigenen Basis; ein
-  Crossflash (fremder Stand) ist möglich, aber nicht nötig.
-- Akustisch vermessen (Lautsprecherlaufzeiten im Fahrzeug) ist das Delay nicht; die Summenkurve ist
-  eine elektrische Rechnung ohne Akustik.
-- Die Mod ist experimentell und nicht vom Hersteller freigegeben.
+- Only the two BMW versions above are supported. Other part numbers or coding indices need their own
+  analysis.
+- Surround (BMW) and the fixed BMW rear delay are not available with the mod; the delay replaces them.
+- The electronics of HW 04 and HW 05 have not been compared. Each mod runs on its own base; a crossflash
+  (foreign version) is possible but not necessary.
+- The delay has not been measured acoustically (speaker delays in the car); the sum curve is an electrical
+  calculation without acoustics.
+- The mod is experimental and not approved by the manufacturer.

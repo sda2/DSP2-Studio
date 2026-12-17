@@ -86,12 +86,12 @@ sector_return:
 
 preflight:
     clr FAULT
-    ; Variante 02.12.2026: KEINE Pruefung von CCR.X. Die Anwendung gibt XIRQ in
-    ; 3F:C75A (Task C740, DSP-Laden) frei; X laesst sich per Software nicht
-    ; wieder setzen. Mit X-Pruefung lehnt der Kernel jeden Einstieg aus der
-    ; laufenden Anwendung (1C 31) ab. Restrisiko: ein XIRQ waehrend eines
-    ; Flashkommandos in Block 0 (Seiten 3C-3F) holt den Vektor FFF4 aus dem
-    ; beschaeftigten Block. Der Loader beantwortet XIRQ mit RTI (E213/E21D).
+    ; Variant 02.12.2026: NO check of CCR.X. The application enables XIRQ in
+    ; 3F:C75A (task C740, DSP loading); X cannot be set again by software.
+    ; With an X check the kernel would refuse every entry from the running
+    ; application (1C 31). Residual risk: an XIRQ during a flash command in
+    ; block 0 (pages 3C-3F) fetches the vector FFF4 from the busy block.
+    ; The loader answers XIRQ with RTI (E213/E21D).
     ldaa $2100
     cmpa #$94
     bne bad

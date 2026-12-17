@@ -1,226 +1,223 @@
-# Firmware-Flasher
+# Firmware flasher
 
-DSP2-Studio schreibt den Flash der MCU über die normale Diagnoseleitung, **ohne BDM und ohne Öffnen des
-Geräts**: direkt am K-Bus des Verstärkers (*Bench*) oder im Fahrzeug über die Diagnosebuchse und das
-Kombiinstrument (*In-Car*). Der Flasher nutzt den Boot-Loader des Geräts und zwei kleine eigene
-RAM-Programme (Kernels) zum Löschen und Programmieren.
+DSP2-Studio writes the MCU flash over the normal diagnostic line, **without BDM and without opening the
+unit**: directly on the amplifier K-Bus (*Bench*) or in the car through the diagnostic socket and the
+instrument cluster (*In-Car*). The flasher uses the boot loader of the device and two small RAM programs of
+its own (kernels) for erasing and programming.
 
-> **Vor dem ersten Flashen lesen.** Ein Abbruch nach dem Löschen lässt den Verstärker im Boot-Loader
-> stehen: kein Ton, bis er neu geschrieben ist (Recovery über dieselbe Leitung, im Notfall BDM).
-> Stabile Versorgung (Ladegerät bzw. Netzteil), Laptop am Netz, kein anderes Diagnoseprogramm,
-> Kabel nicht abziehen.
+> **Read before the first flash.** An abort after erasing leaves the amplifier in the boot loader: no sound
+> until it is written again (recovery over the same line, BDM as a last resort). Stable power (battery
+> charger or bench supply), laptop on mains power, no other diagnostic program, do not unplug the cable.
 
-## Inhalt
+## Contents
 
-- [Was geschrieben wird](#was-geschrieben-wird)
-- [Ablauf](#ablauf)
-- [Bench und In-Car](#bench-und-in-car)
-- [Im Studio](#im-studio)
-- [Kommandozeile](#kommandozeile)
-- [Welche Abbilder angenommen werden](#welche-abbilder-angenommen-werden)
-- [Crossflash und Loader behalten](#crossflash-und-loader-behalten)
-- [Fehlerfälle und Recovery](#fehlerfälle-und-recovery)
-- [RAM-Kernels](#ram-kernels)
-- [Protokolle und Sicherungen](#protokolle-und-sicherungen)
-- [Erprobung am Gerät](#erprobung-am-gerät)
+- [What is written](#what-is-written)
+- [Procedure](#procedure)
+- [Bench and In-Car](#bench-and-in-car)
+- [In the studio](#in-the-studio)
+- [Command line](#command-line)
+- [Which images are accepted](#which-images-are-accepted)
+- [Crossflash and keeping the loader](#crossflash-and-keeping-the-loader)
+- [Error cases and recovery](#error-cases-and-recovery)
+- [RAM kernels](#ram-kernels)
+- [Logs and backups](#logs-and-backups)
+- [Proven on the device](#proven-on-the-device)
 
-## Was geschrieben wird
+## What is written
 
-| Bereich | Flash | Verhalten |
+| Area | Flash | Behaviour |
 |---|---|---|
-| Anwendung | Seiten `38–3E:8000–BFFF` und `3F:8000–9FFF` | wird gelöscht und neu programmiert |
-| Flash-CRC und Gültigkeitsmarke | `3F:9FFC–9FFF` | schreibt der Loader am Ende (`1C 32`) |
-| Boot-Loader, Vektoren, Schutzbytes | `3F:A000–FFFF` | **bleibt unverändert** (geschützt) |
-| internes EEPROM, SPI-EEPROM | – | **bleiben unverändert** (Codierung, Kennfelder) |
+| Application | pages `38–3E:8000–BFFF` and `3F:8000–9FFF` | erased and programmed again |
+| Flash CRC and valid mark | `3F:9FFC–9FFF` | written by the loader at the end (`1C 32`) |
+| Boot loader, vectors, protection bytes | `3F:A000–FFFF` | **unchanged** (protected) |
+| Internal EEPROM, SPI EEPROM | – | **unchanged** (coding, maps) |
 
-Die Codierung bleibt also erhalten. Vorher wird sie trotzdem gesichert.
+The coding is therefore kept. It is backed up beforehand anyway.
 
-## Ablauf
+## Procedure
 
 ```mermaid
 flowchart TD
-    A[Abbild prüfen: 2 MB, SHA-256 bekannt, CRC und Marke] --> B[Ident: Teilenummer, Loader-Vergleich]
-    B --> C[Flash vollständig lesen und sichern<br/>Codierung sichern]
-    C --> D{schon gleich?}
-    D -- ja --> Z[nichts zu tun]
-    D -- nein --> E[Bestätigung FLASH]
-    E --> F[1C 30 + 21 × 07 F0: Kernels in den RAM<br/>per 06 zurücklesen]
-    F --> G[1C 31: Loader löscht die Anwendung]
-    G --> H[07 FF: ca. 2080 Pakete programmieren]
-    H --> I[1C 32: CRC und Marke, Neustart]
-    I --> J[Ident, Flash zurücklesen, Byte-Vergleich]
-    J --> K[BESTANDEN: 0 abweichende Bytes]
+    A[Check image: 2 MB, known SHA-256, CRC and mark] --> B[Ident: part number, loader comparison]
+    B --> C[Read and back up the whole flash<br/>back up the coding]
+    C --> D{already equal?}
+    D -- yes --> Z[nothing to do]
+    D -- no --> E[Confirmation FLASH]
+    E --> F[1C 30 + 21 × 07 F0: kernels into RAM<br/>read back via 06]
+    F --> G[1C 31: loader erases the application]
+    G --> H[07 FF: program about 2080 packets]
+    H --> I[1C 32: CRC and mark, restart]
+    I --> J[Ident, read back the flash, byte comparison]
+    J --> K[PASSED: 0 differing bytes]
 ```
 
-1. **Prüfen ohne Gerätezugriff.** Abbild 2 MB im BDM-Layout, SHA-256 ist ein bekanntes Abbild (siehe
-   unten), gespeicherte CRC = berechnete CRC, Marke `0000`. Kernelpaar: Größen 310/212 Byte,
-   SHA-256 laut Manifest, Loader-CRC `8389`.
-2. **Gerät prüfen und sichern.** Ident; die Teilenummer darf sich nicht ändern (außer mit `--expect`).
-   Der Flash wird vollständig gelesen (einfach, abgesichert über die Flash-CRC; nur bei CRC-Fehler
-   strenger) und als Sicherung gespeichert. Der Bereich außerhalb der Anwendung (Loader, Vektoren,
-   Schutzbytes) muss zum Ziel passen. Danach werden alle Codierblöcke gesichert. Ist der Flash schon
-   gleich dem Ziel, endet der Vorgang ohne Schreiben.
-3. **Bestätigung.** Im Studio zwei Nachfragen (die zweite nennt die Zahl der abweichenden Bytes), in
-   der CLI `FLASH` eintippen (oder `--yes`).
-4. **Kernels laden.** `1C 30`, dann 21 × `07 F0` nach RAM `1800`/`1A00`; anschließend per `06`
-   bytegenau zurückgelesen. Bei einer Abweichung wird **nicht** gelöscht.
-5. **Löschen.** `1C 31` wechselt in den Boot-Loader, der die Anwendung löscht. Die Antwort kommt nach
-   etwa 5 s (Zeitlimit 90 s). Dieser Schritt wird nie automatisch wiederholt.
-6. **Programmieren.** `07 FF` mit 26-Byte-Paketen; reine `FF`-Pakete entfallen. Bei verlorener Antwort
-   wird nur das identische Paket wiederholt.
-7. **Abschließen.** `1C 32 <CRC>`: der Loader schreibt CRC und Marke und startet neu.
-8. **Prüfen.** Ident (bis 40 s), Flash zurücklesen und Byte für Byte mit dem Ziel vergleichen.
-   Bestanden heißt: richtige Teilenummer, 0 abweichende Bytes, CRC berechnet = gespeichert.
+1. **Check without device access.** Image 2 MB in BDM layout, SHA-256 is a known image (see below), stored
+   CRC = calculated CRC, mark `0000`. Kernel pair: sizes 310/212 bytes, SHA-256 per manifest, loader CRC
+   `8389`.
+2. **Check and back up the device.** Ident; the part number must not change (except with `--expect`). The
+   whole flash is read (single pass, secured by the flash CRC; stricter only on a CRC error) and saved as a
+   backup. The area outside the application (loader, vectors, protection bytes) must match the target. Then
+   all coding blocks are backed up. If the flash already equals the target, the process ends without writing.
+3. **Confirmation.** In the studio two prompts (the second names the number of differing bytes), on the
+   command line type `FLASH` (or `--yes`).
+4. **Load the kernels.** `1C 30`, then 21 × `07 F0` to RAM `1800`/`1A00`; then read back byte by byte via
+   `06`. On any difference nothing is erased.
+5. **Erase.** `1C 31` switches to the boot loader, which erases the application. The answer comes after
+   about 5 s (time limit 90 s). This step is never repeated automatically.
+6. **Program.** `07 FF` with 26-byte packets; packets that are all `FF` are skipped. If an answer is lost,
+   only the identical packet is repeated.
+7. **Close.** `1C 32 <CRC>`: the loader writes CRC and mark and restarts.
+8. **Verify.** Ident (up to 40 s), read back the flash and compare it byte by byte with the target. Passed
+   means: correct part number, 0 differing bytes, calculated CRC = stored CRC.
 
-## Bench und In-Car
+## Bench and In-Car
 
 | | **Bench** | **In-Car** |
 |---|---|---|
-| Anschluss | serielles Interface (INPA/K-Line-Adapter) direkt am K-Bus des Verstärkers | Diagnosebuchse, DS2 über K-Line; das Kombi setzt auf den K-Bus um |
-| Rahmen | `3F L 6A … XOR` (K-Bus) | `6A L … XOR` (DS2) |
-| Flash lesen (Sicherung) | ≈ 9 min | ≈ 14 min |
-| Programmieren (≈ 2080 Pakete) | ≈ 5 min | ≈ 6,3 min |
-| Rücklesen | ≈ 9 min | ≈ 13 min |
-| **Gesamt** | **≈ 24 min** | **≈ 34 min** |
+| Wiring | serial interface (INPA/K-Line adapter) directly on the amplifier K-Bus | diagnostic socket, DS2 over K-Line; the cluster converts to the K-Bus |
+| Frames | `3F L 6A … XOR` (K-Bus) | `6A L … XOR` (DS2) |
+| Read flash (backup) | ≈ 9 min | ≈ 14 min |
+| Program (≈ 2080 packets) | ≈ 5 min | ≈ 6.3 min |
+| Read back | ≈ 9 min | ≈ 13 min |
+| **Total** | **≈ 24 min** | **≈ 34 min** |
 
-Leitung: 9600 Baud, gerade Parität. Im Fahrzeug: Zündung an, Motor aus, Ladegerät an der Batterie.
-INPA/Tool32 vorher schließen, damit der COM-Port frei ist.
+Line: 9600 baud, even parity. In the car: ignition on, engine off, charger on the battery. Close
+INPA/Tool32 beforehand so that the COM port is free.
 
-## Im Studio
+## In the studio
 
 **Expert › Firmware**:
 
 ![Expert › Firmware](img/firmware.png)
 
-| Knopf | Wirkung |
+| Button | Effect |
 |---|---|
-| Read ident | Ident und Firmwareerkennung (Profil) |
-| Read fault memory | Fehlerspeicher (`04`), nur lesend |
-| Read flash … | Flash lesen und als 2-MB-Abbild speichern, nur lesend – **das ist der Rückweg** |
-| Build mod firmware … | Mod-Abbild aus dem eigenen Flash-Read bauen, offline ([Firmware](FIRMWARE.md#mod-firmware-erzeugen)) |
-| Write firmware … | der Ablauf oben, mit *Connection* Bench oder In-Car |
-| Recovery from loader … | für ein Gerät, das nach einem Abbruch im Loader steht |
-| Keep device loader (crossflash) | siehe [Crossflash](#crossflash-und-loader-behalten) |
+| Read ident | ident and firmware detection (profile) |
+| Read fault memory | fault memory (`04`), read-only |
+| Read flash … | read the flash and save it as a 2 MB image, read-only – **this is your way back** |
+| Build mod firmware … | build the mod image from your own flash read, offline ([Firmware](FIRMWARE.md#building-the-mod-firmware)) |
+| Write firmware … | the procedure above, with *Connection* Bench or In-Car |
+| Recovery from loader … | for a device that is left in the loader after an abort |
+| Keep device loader (crossflash) | see [Crossflash](#crossflash-and-keeping-the-loader) |
 
-Bei *In-Car* fragt das Studio die Rahmenbedingungen eigens ab:
+With *In-Car* the studio asks about the conditions explicitly:
 
-![Nachfrage In-Car](img/dialog-flash-incar.png)
+![In-Car prompt](img/dialog-flash-incar.png)
 
-Fortschritt im Reiter *Log*, Ergebnis in der Zeile unter den Knöpfen. Danach liest das Studio die
-Firmware neu aus und passt die Ansichten an (z. B. erscheint nach der Mod der Reiter *Delay*).
-Solange ein Vorgang läuft, warnt das Fenster beim Schließen.
+Progress is shown in the *Log* tab, the result in the line below the buttons. Afterwards the studio reads
+the firmware again and adapts the views (e.g. the *Delay* tab appears after the mod). While a process is
+running, the window warns when it is closed.
 
-## Kommandozeile
+## Command line
 
 ```powershell
-dsp2 flash --port COM3 --in-car --image MOD.bin --verify-only   # nur lesen und vergleichen
-dsp2 flash --port COM3 --in-car --image MOD.bin                 # vollständiger Ablauf
-dsp2 flash --port COM3 --bench  --image ORIGINAL.bin            # zurück zum Original, am K-Bus
+dsp2 flash --port COM3 --in-car --image MOD.bin --verify-only   # read and compare only
+dsp2 flash --port COM3 --in-car --image MOD.bin                 # full procedure
+dsp2 flash --port COM3 --bench  --image ORIGINAL.bin            # back to the original, on the K-Bus
 dsp2 flash --port COM3 --recovery --expect 9.125.751 --image ORIGINAL.bin
 ```
 
-| Option | Bedeutung |
+| Option | Meaning |
 |---|---|
-| `--image FILE` | Zielabbild (2 MB, BDM-Layout) |
-| `--in-car` / `--bench` | Verbindungsart (sonst aus `appsettings.json`) |
-| `--verify-only` | nur Ident und Flash lesen, mit dem Ziel vergleichen, nichts schreiben |
-| `--other-image` | auch ein unbekanntes Abbild annehmen (CRC und Marke müssen stimmen) |
-| `--keep-loader` | Loader und Vektoren des Geräts behalten (Crossflash) |
-| `--expect PART` | erwartete Teilenummer (z. B. `9.125.751`); Pflicht bei `--recovery` |
-| `--recovery` | Gerät steht im Loader: ohne Ident, ohne Sicherung, ohne Kernel-Rücklesen |
-| `--force` | auch schreiben, wenn der Flash schon gleich ist |
-| `--all-packets` | auch reine `FF`-Pakete senden |
-| `--kernels FOLDER` | anderes Kernelpaar (Manifest + zwei `.bin`); Standard: eingebaut |
-| `--yes` | Bestätigung überspringen (für Skripte) |
+| `--image FILE` | target image (2 MB, BDM layout) |
+| `--in-car` / `--bench` | connection type (otherwise from `appsettings.json`) |
+| `--verify-only` | only read ident and flash, compare with the target, write nothing |
+| `--other-image` | accept an unknown image too (CRC and mark must be correct) |
+| `--keep-loader` | keep loader and vectors of the device (crossflash) |
+| `--expect PART` | expected part number (e.g. `9.125.751`); required with `--recovery` |
+| `--recovery` | device is in the loader: no ident, no backup, no kernel read-back |
+| `--force` | write even if the flash is already equal |
+| `--all-packets` | also send packets that are all `FF` |
+| `--kernels FOLDER` | other kernel pair (manifest + two `.bin`); default: built in |
+| `--yes` | skip the confirmation (for scripts) |
 
-## Welche Abbilder angenommen werden
+## Which images are accepted
 
-Ohne `--other-image` nur Abbilder, deren SHA-256 das Programm kennt:
+Without `--other-image` only images whose SHA-256 the program knows:
 
-| Abbild | SHA-256 (Anfang) |
+| Image | SHA-256 (start) |
 |---|---|
-| BMW 9.138.102 CI03 (Original) | `44ae09c5…` |
-| BMW 9.125.751 CI02 (Original) | `9d020418…` |
-| Mod 0.3 auf 9.138.102 | `a41ace1d…` |
-| Mod 0.3 auf 9.125.751 | `7e5655cf…` |
+| BMW 9.138.102 CI03 (original) | `44ae09c5…` |
+| BMW 9.125.751 CI02 (original) | `9d020418…` |
+| Mod 0.3 on 9.138.102 | `a41ace1d…` |
+| Mod 0.3 on 9.125.751 | `7e5655cf…` |
 
-Unabhängig davon prüft der Flasher immer: CRC, Marke, Größe und dass der Bereich außerhalb der
-Anwendung zum Gerät passt. Ohne `--expect` darf sich die Teilenummer nicht ändern.
+Independently of that the flasher always checks CRC, mark, size and that the area outside the application
+matches the device. Without `--expect` the part number must not change.
 
-## Crossflash und Loader behalten
+## Crossflash and keeping the loader
 
-Die beiden BMW-Stände haben verschiedene Loader-Builds mit gleicher Kernel-Schnittstelle
-(RAM `1800`/`1A00`, 310/212 Byte, CRC `8389`, Einsprünge `E000`/`E072`). Ein Abbild mit fremdem
-Loader lehnt der Flasher ab. Mit **Keep device loader** (`--keep-loader`) schreibt er nur den
-Anwendungsbereich und prüft danach gegen das zusammengesetzte Abbild (Anwendung des Ziels + Loader des
-Geräts). Das geht nur für bekannte Loader.
+The two BMW versions have different loader builds with the same kernel interface (RAM `1800`/`1A00`,
+310/212 bytes, CRC `8389`, entry points `E000`/`E072`). The flasher refuses an image with a foreign loader.
+With **Keep device loader** (`--keep-loader`) it writes only the application area and then verifies against
+the combined image (application of the target + loader of the device). This works only for known loaders.
 
-Für die Mod ist das **nicht nötig**: Jede Basis hat ihren eigenen Patch, Loader und Ident bleiben gleich.
-Crossflash ist im Simulator getestet; die Elektrik von HW 04 und HW 05 ist nicht verglichen.
+For the mod this is **not needed**: each base has its own patch, loader and ident stay the same. Crossflash
+is tested in the simulator; the electronics of HW 04 and HW 05 have not been compared.
 
-## Fehlerfälle und Recovery
+## Error cases and recovery
 
-| Fall | Zustand | Weiter |
+| Case | State | Next |
 |---|---|---|
-| falsche Ident, Lesefehler, Abweichung im Loader-Bereich | unverändert | Ursache klären |
-| Kernel-Rücklesen weicht ab | unverändert (Kernels nur im RAM) | erneut starten |
-| `1C 31` → `AF` | Loader aktiv; Flash unverändert, wenn die Vorprüfung abbrach | Klemme aus/ein: die Anwendung startet. Sonst Recovery |
-| `1C 31` ohne Antwort | unbekannt | **nicht** wiederholen; Klemme aus/ein, dann `--verify-only` oder Recovery |
-| Abbruch beim Programmieren | Anwendung teilweise geschrieben, Marke gelöscht | Klemme aus/ein, Recovery |
-| `1C 32` → `D4` | Loader aktiv, Marke nicht gesetzt | Recovery |
-| keine Ident nach dem Neustart | unbekannt | Klemme aus/ein, `--verify-only` |
+| wrong ident, read error, difference in the loader area | unchanged | find the cause |
+| kernel read-back differs | unchanged (kernels only in RAM) | start again |
+| `1C 31` → `AF` | loader active; flash unchanged if the pre-check aborted | ignition off/on: the application starts. Otherwise recovery |
+| no answer to `1C 31` | unknown | do **not** repeat; ignition off/on, then `--verify-only` or recovery |
+| abort while programming | application partly written, mark erased | ignition off/on, recovery |
+| `1C 32` → `D4` | loader active, mark not set | recovery |
+| no ident after the restart | unknown | ignition off/on, `--verify-only` |
 
-Jede Fehlermeldung nennt den Gerätezustand, den nächsten Schritt und den Pfad des Protokolls.
+Every error message names the device state, the next step and the path of the log.
 
-**Recovery** (*Recovery from loader …* bzw. `--recovery --expect PART`): Der Loader kennt nur `07` und
-`1C`, deshalb entfallen Ident, Sicherung und Kernel-Rücklesen; die Loader-CRC prüft die Kernels.
-Recovery ist im Simulator getestet, **am Gerät nicht** (es trat bisher kein Abbruch auf). Scheitert sie,
-bleibt BDM (z. B. XPROG) mit dem gesicherten Flash-Abbild.
+**Recovery** (*Recovery from loader …* or `--recovery --expect PART`): the loader only knows `07` and `1C`,
+so ident, backup and kernel read-back are skipped; the loader CRC checks the kernels. Recovery is tested in
+the simulator, **not on the device** (no abort has happened so far). If it fails, BDM (e.g. XPROG) with the
+saved flash image remains.
 
-## RAM-Kernels
+## RAM kernels
 
-Zwei kleine HCS12-Programme, die der Loader in den RAM lädt und aufruft
-(Quelle: [`firmware/kernels/kline_ram_kernels_fprot.asm`](../firmware/kernels/kline_ram_kernels_fprot.asm)):
+Two small HCS12 programs that the loader loads into RAM and calls
+(source: [`firmware/kernels/kline_ram_kernels_fprot.asm`](../firmware/kernels/kline_ram_kernels_fprot.asm)):
 
-| Kernel | RAM | Größe | Aufgabe |
+| Kernel | RAM | Size | Task |
 |---|---|---|---|
-| Erase | `1800` | 310 Byte | Vorprüfung, Marken-Sektor zuerst ungültig machen, Anwendung sektorweise löschen und Leertest |
-| Program | `1A00` | 212 Byte | Paket programmieren (gerade Adressen, Wortweise) |
+| Erase | `1800` | 310 bytes | pre-check, invalidate the mark sector first, erase the application sector by sector and blank check |
+| Program | `1A00` | 212 bytes | program one packet (even addresses, word by word) |
 
-Vorprüfung vor dem ersten Flashkommando: `FCLKDIV` geladen, `COPCTL = 45`, kein laufendes Kommando,
-Schutz von Block 0 `FPROT = D7` (9.138.102) **oder `C7`** (9.125.751). Die frühere Variante verlangte
-nur `D7` und brach am CI02-Gerät korrekt mit `AF` ab, ohne etwas zu löschen. Die Kernels schreiben
-weder `FPROT`/`FSEC` noch das EEPROM. Beide sind in das Programm eingebettet und werden beim Laden gegen
-Manifest (SHA-256) und Loader-CRC `8389` geprüft.
+Pre-check before the first flash command: `FCLKDIV` loaded, `COPCTL = 45`, no command running, protection
+of block 0 `FPROT = D7` (9.138.102) **or `C7`** (9.125.751). The earlier variant required `D7` only and
+aborted correctly with `AF` on the CI02 unit without erasing anything. The kernels write neither
+`FPROT`/`FSEC` nor the EEPROM. Both are embedded in the program and are checked against the manifest
+(SHA-256) and the loader CRC `8389` when loaded.
 
-**Restrisiko (Hypothese):** Die Anwendung gibt XIRQ frei. Tritt während eines Flashkommandos in
-Block 0 ein XIRQ auf, liest die CPU den Vektor aus dem beschäftigten Block. In keinem Lauf beobachtet.
+**Residual risk (hypothesis):** the application enables XIRQ. If an XIRQ occurs during a flash command in
+block 0, the CPU reads the vector from the busy block. Not observed in any run.
 
-## Protokolle und Sicherungen
+## Logs and backups
 
-Alles unter `Dokumente\DSP2-Studio\backups\flash\`:
+Everything is in `Documents\DSP2-Studio\backups\flash\`:
 
-| Datei | Inhalt |
+| File | Contents |
 |---|---|
-| `flash_<Zeit>.log` / `.json` | Schritt-für-Schritt-Protokoll mit Ergebnis (`passed` / `failed` / `aborted`) |
-| `flash_vorher_<Zeit>.bin` / `.json` | Flash vor dem Schreiben – **Rückweg** |
-| `flash_nachher_<Zeit>.bin` / `.json` | Flash nach dem Schreiben (Rücklesen) |
-| `codierung_vorher_<Zeit>.json/.epb/.bin` | Codierung vor dem Schreiben |
+| `flash_<time>.log` / `.json` | step-by-step log with result (`passed` / `failed` / `aborted`) |
+| `flash_vorher_<time>.bin` / `.json` | flash before writing – **way back** |
+| `flash_nachher_<time>.bin` / `.json` | flash after writing (read back) |
+| `codierung_vorher_<time>.json/.epb/.bin` | coding before writing |
 
-## Erprobung am Gerät
+## Proven on the device
 
-| Datum | Gerät | Weg | Lauf | Ergebnis |
+| Date | Unit | Path | Run | Result |
 |---|---|---|---|---|
-| 02.12.2026 | 9.138.102 HW 05 | Bench (K-Bus) | Mod 0.1 → Original | bestanden, 0 Byte Abweichung, CRC `3DC3` |
-| 03.12.2026 | 9.125.751 HW 04 | Bench | Original → Mod 0.2 | 1. Versuch: `AF` in der Kernel-Vorprüfung (FPROT `C7`), nichts gelöscht; 2. Versuch mit neuer Kernel-Variante bestanden, CRC `881A` |
-| 04.12.2026 | 9.138.102 | Bench | Mod 0.2 → 0.3 | bestanden, CRC `1B6F` |
-| 04.12.2026 | 9.138.102 | In-Car (über Kombi) | 0.3 → 0.2 → 0.3 | beide bestanden, je 34:23 min, 0 Wiederholungen |
-| 05.12.2026 | 9.125.751 | In-Car (über Kombi) | Mod 0.2 → 0.3 | bestanden, CRC `52BF`, 34:22 min |
+| 02.12.2026 | 9.138.102 HW 05 | Bench (K-Bus) | mod 0.1 → original | passed, 0 differing bytes, CRC `3DC3` |
+| 03.12.2026 | 9.125.751 HW 04 | Bench | original → mod 0.2 | 1st attempt: `AF` in the kernel pre-check (FPROT `C7`), nothing erased; 2nd attempt with the new kernel variant passed, CRC `881A` |
+| 04.12.2026 | 9.138.102 | Bench | mod 0.2 → 0.3 | passed, CRC `1B6F` |
+| 04.12.2026 | 9.138.102 | In-Car (through the cluster) | 0.3 → 0.2 → 0.3 | both passed, 34:23 min each, 0 repetitions |
+| 05.12.2026 | 9.125.751 | In-Car (through the cluster) | mod 0.2 → 0.3 | passed, CRC `52BF`, 34:22 min |
 
-Gemessen über das Kombi (04.12.2026): Schreiben ≈ 181 ms je Paket statt 144 ms am K-Bus (+26 %),
-Lesen etwa +52 %. Antworten des Loaders kommen über das Kombi unverändert zurück.
+Measured through the cluster (04.12.2026): writing ≈ 181 ms per packet instead of 144 ms on the K-Bus
+(+26 %), reading about +52 %. Loader answers come back through the cluster unchanged.
 
-Automatische Tests: 19 Simulatortests treiben den Flasher gegen ein Gerätemodell, das die hochgeladenen
-Kernel-Bytes in einem Instruktionsmodell ausführt (Normalablauf, Fremdantworten, Stromausfall und
-Recovery, verlorene Antwort, falsches Gerät, verfälschter Upload, Abbruch, Crossflash, FPROT `C7`).
-Nicht abgedeckt: echte Zeiten, Watchdog, XIRQ, Stromausfall am realen Gerät.
+Automated tests: 19 simulator tests drive the flasher against a device model that executes the uploaded
+kernel bytes in an instruction model (normal run, foreign answers, power loss and recovery, lost answer,
+wrong device, corrupted upload, abort, crossflash, FPROT `C7`). Not covered: real timing, watchdog, XIRQ,
+power loss on the real device.

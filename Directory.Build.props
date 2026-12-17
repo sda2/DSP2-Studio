@@ -9,5 +9,9 @@
     <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/sda2/DSP2-Studio</RepositoryUrl>
     <NeutralLanguage>en</NeutralLanguage>
+    <!-- The repository uses SHA-256 object IDs, which SourceLink does not support -->
+    <EnableSourceLink>false</EnableSourceLink>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
 </Project>

@@ -1,25 +1,25 @@
-# Änderungen
+# Changelog
 
-## 1.0.0 – 17.12.2026
+## 1.0.0 – 2026-12-17
 
-Erste öffentliche Version von DSP2-Studio (Urheber: sda2, Lizenz GPL-3.0-or-later).
+First public release of DSP2-Studio (author: sda2, licence GPL-3.0-or-later).
 
-**Oberfläche**
-- Übersicht je Ausgang: Eingangsmatrix, Mute, Polarität, DAC-Lautstärke, Hoch-/Tiefpass, EQ, Delay.
-- Weichen-Dialog (Butterworth, Linkwitz-Riley, Bessel) mit Erkennung vorhandener Sektionen.
-- Filterketten-Editor mit Drag & Drop, Biquad-Editor, „Ausgang kopieren“, Summenkurve mit Laufzeiten.
-- Delay-Ansicht für die Mod-Firmware, Loudness, Dynamik (GAE, GAL, Kompressor, Sub-Limiter).
-- Expert-Ansichten: Signalfluss, Frequenzgänge, Surround, Ausgänge, Pegel, Timing, Codierung (C02),
-  Filter, Routing, Blöcke, Firmware, Log.
+**User interface**
+- Overview per output: input matrix, mute, polarity, DAC volume, high-/low-pass, EQ, delay.
+- Crossover dialog (Butterworth, Linkwitz-Riley, Bessel) that recognises existing sections.
+- Filter chain editor with drag & drop, biquad editor, "Copy to…" for outputs, sum curve including delays.
+- Delay view for the mod firmware, loudness, dynamics (GAE, GAL, compressor, sub limiter).
+- Expert views: signal flow, responses, surround, outputs, volumes, timing, coding (C02), filters,
+  routing, blocks, firmware, log.
 
-**Gerät**
-- Lesen und Schreiben der Codierung mit Sicherung und Rücklesen, Live-Übertragung in den DSP-RAM.
-- Firmwareerkennung (Ident, Flash-CRC, Mod-Infoblock) mit passendem Menüprofil.
-- Firmware-Flasher über DS2: Bench (K-Bus) und In-Car (über das Kombi), Crossflash, Recovery.
-- Neu: **Build mod firmware** – Mod 0.3 (zweistufiges Delay, RX-Wächter, write37) wird als Patch aus
-  dem eigenen Flash-Read gebaut; das Programm enthält keine Herstellerfirmware.
+**Device**
+- Read and write the coding with backup and read-back, live transfer into the DSP RAM.
+- Firmware detection (ident, flash CRC, mod info block) with a matching menu profile.
+- DS2 firmware flasher: bench (K-Bus) and in-car (through the instrument cluster), crossflash, recovery.
+- New: **Build mod firmware** – mod 0.3 (two-stage delay, RX guard, write37) is built as a patch from
+  your own flash read; the program contains no manufacturer firmware.
 
-**Verteilung**
-- MSI-Installer (WiX 5) und portable ZIP, eigenständig ohne .NET-Installation.
-- Daten und Sicherungen in `Dokumente\DSP2-Studio`.
-- Kommandozeile `dsp2.exe` mit neuem Befehl `mod-build`.
+**Distribution**
+- MSI installer (WiX 5) and portable ZIP, self-contained without a .NET installation.
+- Data and backups in `Documents\DSP2-Studio`.
+- Command line `dsp2.exe` with the new command `mod-build`.

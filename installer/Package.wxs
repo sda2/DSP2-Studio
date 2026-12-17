@@ -76,7 +76,7 @@
                              Target="https://github.com/sda2/DSP2-Studio/tree/main/docs" />
       <Shortcut Id="MenuStudio" Name="DSP2-Studio" Target="[#StudioExe]" WorkingDirectory="INSTALLFOLDER"
                 Description="Coding, live tuning and firmware for the BMW TOP-DSP2 amplifier" />
-      <Shortcut Id="LocalDocs" Name="DSP2-Studio manual (local)" Target="[DocsFolder]HANDBUCH.html" />
+      <Shortcut Id="LocalDocs" Name="DSP2-Studio manual (local)" Target="[DocsFolder]MANUAL.html" />
       <Shortcut Id="UninstallLink" Name="Uninstall DSP2-Studio" Target="[System64Folder]msiexec.exe" Arguments="/x [ProductCode]" />
       <RemoveFolder Id="RemoveMenu" On="uninstall" />
       <RegistryValue Root="HKCU" Key="Software\sda2\DSP2-Studio" Name="menu" Type="integer" Value="1" KeyPath="yes" />
